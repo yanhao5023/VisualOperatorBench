@@ -1,0 +1,86 @@
+#hm{display:flex;flex:1;min-height:0;flex-direction:column}
+.hm-nav{display:flex;background:#0f1d31;border-radius:7px;padding:3px;margin-left:18px;gap:2px}
+.hm-nav button,.hm-link,#hm button:not(.detail-btn),#hmDetail button{cursor:pointer;border:none;background:transparent;font:inherit;color:inherit}
+.hm-nav button{color:#cbd5e1;font-size:12px;padding:5px 13px;border-radius:5px;white-space:nowrap}
+.hm-nav button.on{color:white;background:#2563eb}
+.hm-tools{padding:13px 18px 10px;background:white;border-bottom:1px solid var(--border);display:grid;gap:10px;max-height:42vh;overflow:auto}
+.hm-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+.hm-line strong{font-size:16px;margin-right:8px}
+#hmStats{color:#475569;flex:1;font-variant-numeric:tabular-nums}
+#hmStats b{color:#1d4ed8}
+#hm .hm-link,#hmDetail .hm-link{color:var(--blue);font-weight:600}
+#hmExport{width:auto;padding:5px 12px}
+#hm .ctrl,#hmDetail .ctrl{max-width:190px;padding:5px 7px}
+#hmSearch{width:154px}
+.hm-key{color:#475569;gap:7px}
+.hm-grad{height:9px;width:122px;border-radius:3px;background:linear-gradient(90deg,#bde5ff,#7fc8fd,#4096ee,#205ac6,#11296f)}
+.hm-dot{display:inline-block;width:12px;height:10px;background:#e8edf3;border-radius:2px;margin-left:9px;vertical-align:middle}
+
+
+#hmLegend b,#hmNotes b{color:#1e3a5f}
+#hm .hm-ramp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#hm #hmHelp::after{content:'';display:inline-block;width:6px;height:6px;margin:0 3px 3px 8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#hm #hmHelp[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:0}
+#hmNotes>div+div{margin-top:4px}
+#hmScale{margin-left:auto;color:#64748b}
+#hmNotes{font-size:12px;line-height:1.65;color:#475569;padding:8px 12px;background:#f1f5f9;border-radius:6px}
+.hm-scroll{overflow:auto;flex:1;margin:12px 16px 14px;border:1px solid #dbe3ee;border-radius:9px;background:white}
+#hmTable{width:100%;border-spacing:0;table-layout:fixed;min-width:1110px;font-size:12.5px;font-variant-numeric:tabular-nums}
+#hmTable th,#hmTable td{padding:0;border-bottom:1px solid #e8edf4;border-right:1px solid #eef2f7;text-align:center;background:#fff}
+#hmTable thead th{position:sticky;top:0;background:#f1f5fa;z-index:2;font-weight:600;color:#334155;box-shadow:0 1px #d9e1ed}
+#hmTable tr>*:first-child{position:sticky;left:0;z-index:1;text-align:left;padding:0 12px;width:218px}
+#hmTable thead tr>*:first-child{z-index:3;background:#edf2f9}
+#hmTable tbody tr:hover>*{background:#f5f9ff}
+#hmTable thead button{display:block;width:100%;padding:11px 0;white-space:nowrap}
+#hmTable .hm-op{font-weight:600;text-align:left;display:block;padding:7px 0;overflow-wrap:anywhere}
+.hm-op small{font-weight:400;display:block;color:#64748b;margin-top:3px;font-size:11px}
+#hmTable .hm-op:hover{color:var(--blue)}
+#hmTable .hm-cell{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:5px;width:100%;padding:6px 9px;min-height:48px}
+#hmTable .hm-cell:hover{background:#eff6ff;box-shadow:inset 0 0 0 1px #93c5fd}
+.hm-value{font-size:13px;font-weight:600;padding:2px 7px;border-radius:5px}
+.hm-miss{color:#9baabd;font-size:12px}
+.hm-strip{display:flex;gap:0;border-radius:4px;overflow:hidden;height:9px;width:100%}
+.hm-strip i{flex:1;position:relative;background:transparent}
+.hm-strip i:hover{outline:1px solid #334155;outline-offset:-1px}
+#hmTip{max-width:390px;white-space:pre-line}
+#hmDetail{width:min(1040px,94vw);height:min(760px,89vh);border:1px solid var(--border);border-radius:12px;padding:0;color:var(--text);box-shadow:0 16px 54px #0f172a33}
+#hmDetail::backdrop{background:#0f172a66}
+#hmInside{padding:18px;display:flex;flex-direction:column;height:100%;gap:12px}
+#hmInside .hm-line{font-size:13px}
+#hmInside .hm-line strong{flex:1}
+#hmDetail .hm-close{font-size:22px}
+#hmDetail .hm-strip{height:16px}
+#hmDetail .hm-scroll{margin:0;flex:auto;min-height:80px}
+#hmDetail .hm-ref{overflow:auto;max-height:22vh}
+#hmDetail th{position:sticky;top:0;white-space:nowrap}
+#hmDetail td{line-height:1.45;overflow-wrap:anywhere}
+#hmDetail .hm-notice{font-size:12px;color:#64748b}
+
+#hmDetail .hm-bin{display:flex;gap:0;font-size:11px;color:#64748b}
+#hmDetail .hm-bin span{flex:1;text-align:center}
+@media(max-width:900px){.hm-nav{margin:0}.top-stats{display:none}.hm-scroll{margin:5px}.hm-tools{padding:8px}#hmTable tr>*:first-child{width:160px}.brand{font-size:13px}}
+
+#hmBand .hm-strip{flex-shrink:0}#hmDetail #hmCurve{max-width:270px}#hmInside{overflow:auto}#hmTable thead th:first-child button{text-align:left}.hm-nav{margin-left:auto}.top-stats{margin-left:20px}@media(max-width:1150px){.top-stats{display:none}}
+
+#hm .hm-grad{background:linear-gradient(90deg,#df554d,#f69755,#f5d563,#98ce8a,#12956e)}
+#hmPalette{font-weight:600;color:#334155;margin-right:4px}
+
+#hmBack{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe;white-space:nowrap}
+.tb-top .crumb{flex:1}
+#hmTable .hm-value:hover{text-decoration:underline;text-underline-offset:2px}
+#hmTable .hm-op:hover small{color:var(--blue)}
+#hmTable .hm-op:hover small::after{content:'　查看详情 ›'}
+
+#hmApiPicker{margin:auto;position:fixed;width:min(480px,calc(100vw - 32px));max-height:85vh;padding:20px 22px 22px;border:1px solid #dbe4f0;border-radius:16px;background:#fff;color:#162b47;box-shadow:0 18px 70px #102a5133}
+#hmApiPicker::backdrop{background:#10213b55}
+.hm-api-heading{display:flex;align-items:center;justify-content:space-between}
+#hmApiTitle{margin:0;font-size:18px;font-weight:650}
+#hmApiClose{border:0;border-radius:7px;background:none;color:#566981;font-size:22px;line-height:28px;width:30px;padding:0}
+#hmApiClose:hover{background:#edf3fa}
+#hmApiContext{font-size:13px;color:#536780;margin:3px 0 16px;overflow-wrap:anywhere}
+#hmApiOptions{display:grid;gap:9px}
+#hmApiOptions button{display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%;min-width:0;border:1px solid #d6e1ef;border-radius:10px;text-align:left;background:white;padding:12px 14px;color:#183b67}
+#hmApiOptions button:hover,#hmApiOptions button:focus-visible{background:#f1f6ff;border-color:#6a9afe;color:#154eb1}
+#hmApiOptions button::after{content:'';width:8px;height:8px;flex:none;transform:rotate(-45deg);border:solid #4677bd;border-width:0 1.5px 1.5px 0;margin-right:3px}
+#hmApiOptions strong{display:block;font-size:14px;overflow-wrap:anywhere}
+#hmApiOptions small{display:block;margin-top:4px;font-size:12px;color:#60748d;overflow-wrap:anywhere}

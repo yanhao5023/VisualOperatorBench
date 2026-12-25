@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linear 内核实测 · 950DT 9572</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#152740;font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1180px;margin:auto;padding:32px 20px}header,nav,.controls,.stats{display:flex;flex-wrap:wrap;align-items:center;gap:10px}header{justify-content:space-between}
+h1{margin:6px 0 10px;font-size:clamp(23px,4vw,34px);letter-spacing:-.6px}small,footer{color:#50667d}a{color:#155ba0;text-decoration:none}a:hover{text-decoration:underline}
+p{margin:6px 0 15px}section,.stats div,button,select,input{background:white;border:1px solid #d9e1eb;border-radius:9px}
+section{padding:16px;margin-top:16px}button,select,input{font:inherit;color:inherit;padding:7px 10px}button,select{cursor:pointer}button:hover,button.on{background:#163655;color:white}
+nav{margin:12px 0;gap:6px}nav button{flex:1;min-width:86px;font-size:13px}nav b{display:block;font-size:16px}.stats{margin-top:18px}.stats div{padding:12px 18px;flex:1;min-width:140px}.stats b{display:block;font-size:23px}
+.box{overflow:auto;max-height:57vh}table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:right}
+th,td{padding:9px;border-bottom:1px solid #edf1f5}th{position:sticky;top:0;background:#eaf0f7;z-index:1}td:first-child,th:first-child{text-align:left}.up{color:#057159}.down{color:#b23e27}tr:hover{background:#f4f8fb}footer{margin-top:16px}#notice{background:#e5f4ef;padding:12px;border-left:4px solid #057159}
+</style>
+<main>
+<header><a id="home">← 返回 A5 实测</a><small>950DT_9572　/　28 Cube　/　1650 MHz　/　2026.12.22</small></header>
+<h1>Linear · MatMulV3 内核对比</h1>
+<p id="notice"><strong>第 10 批 · 556 / 564 个用例的内核耗时降低，降幅中位数 13.90%。</strong> 同卡重测的 MatMulV3 对比自研内核，6 组 K × N 各 94 点，全部逐位一致。另有 94 个范围外用例单列，未计入这 564 点。</p>
+<small>BF16 · ND · 无偏置　/　输入 [M,K] · 权重 [N,K]　/　正值表示耗时降低　/　10 个历史实验批次，样本不同。下方百分比为各批次设备耗时降幅中位数</small>
+<nav id="rounds"></nav>
+<div class="controls">
+<select id="metric" aria-label="测量范围"><option value="gain">设备内核 · msprof op</option><option value="host_gain">同步接口 · 附加诊断</option><option value="outside">范围外留出 · 强制执行</option></select>
+<select id="role" aria-label="集合"><option value="">训练 + 保护</option><option value="train">训练</option><option value="guard">保护</option></select>
+<select id="family" aria-label="K 和 N"><option value="">全部 K × N</option></select>
+<input id="q" type="search" aria-label="查找用例" placeholder="用例 ID 或 M×K×N">
+<select id="sort" aria-label="排序"><option value="1">退化优先</option><option value="-1">最大改善优先</option></select><button id="reset">重置</button>
+</div>
+<div class="stats" id="stats"></div>
+<section><p id="context"></p><div class="box"><table><thead><tr><th>工作台用例 ↗</th><th>集合</th><th>M × K × N</th><th>原生 μs</th><th>候选 μs</th><th>耗时降幅</th><th>逐位一致</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer>输入与权重均为 BF16 ND。基线为同卡同输入重测的原生 MatMulV3，候选为自研 Ascend C 内核。工作台原始基线保持不变。设备采用 msprof op 三对样本，接口采用单次调用到同步完成的六对样本，分别取中位数。每点降幅为 1 − 候选 / 原生，各点等权。小幅差异可能受噪声影响。<br>
+冻结条件为 M 1–128、K 32–256 且 16 对齐、N 2048–6144 且 128 对齐。未命中点保留原生，未全量复测。第 7、8 批各有一个点仅满足数值容差。第 10 批同步接口计时包含 Python 和 ctypes，单独用于诊断。未做模型级验收。</footer>
+</main>
+<script src="a5-linear.js"></script></html>

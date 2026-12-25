@@ -1,0 +1,27 @@
+#legend{max-height:268px}
+#legend .rsiGroup{display:block}
+.rsiRow,.rsiPicker,.rsiCaption{display:flex;align-items:center;gap:7px}
+.rsiRow{flex-wrap:wrap}
+.rsiPicker{color:#415778;font-weight:600;margin:0 6px 0 0;white-space:nowrap}
+.rsiPicker select{min-width:94px;padding:7px 9px;border:1px solid #c7d6eb;background:#fff;color:#20395c;font-size:13px;font-weight:500}
+.rsiPicker select:hover,.rsiPicker select:focus{border-color:#4285f4}
+.rsiPicker:has(option:not([value="0"]):checked) select{color:#095aca;background:#edf4ff;border-color:#94b9f6}
+.rsiExtra{justify-content:flex-end;border-top:1px solid #dde6f3;padding-top:7px;margin-top:7px}
+.rsiCaption{font-weight:600;color:#325684;margin-right:6px}
+.rsiCaption small{font-weight:500;color:#95560c;background:#fff0d5;border-radius:5px;padding:2px 6px;font-size:11px}
+.rsiCell{color:#ac4314;white-space:nowrap}
+.rsiCell small{display:block;color:#596c87;font-size:11px}
+@media(max-width:840px){.rsiExtra{justify-content:flex-start}.rsiPicker{margin-left:auto}.rsiRow .groupTitle{min-width:min(175px,100%)}}
+
+.rsiPlayer{display:inline-flex;align-items:center;gap:7px;margin-right:5px;flex-wrap:nowrap}
+.rsiPlayer .rsiPicker{margin:0}
+.rsiEmpty{color:#666e7a;font-size:12px;white-space:nowrap}
+.rsiPlay{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:68px;color:#175fc3;background:#fff;border:1px solid #bbd1f1;border-radius:8px;font-size:13px;font-weight:600;padding:7px 9px;line-height:1.5;white-space:nowrap}
+.rsiPlay svg{width:14px;height:14px;fill:currentColor;pointer-events:none}
+.rsiPlay:hover,.rsiPlay[aria-pressed="true"]{color:#095aca;background:#e5efff;border-color:#8ab4f8}
+.rsiPlay:focus-visible{outline:2px solid #1967d2;outline-offset:2px}
+@media(max-width:840px){.rsiPlayer{margin-left:auto}}
+
+.rsiCaption .rsiReal{background:#e3f6ee;color:#08735c;overflow-wrap:anywhere}
+.rsiPicker select[data-run]{max-width:170px}
+#rsiNotice{padding:6px 10px;margin:6px 0;color:#895500;background:#fff4d9;border-radius:6px;font-size:12px;overflow-wrap:anywhere}

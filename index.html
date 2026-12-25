@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>昇腾算子性能工作台</title>
+<link rel="stylesheet" href="tabler.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="heat.css">
+<link rel="stylesheet" href="workbench.css">
+<link rel="stylesheet" href="rsi-overlay.css">
+<script>window.VOB_STATIC=true;</script>
+</head>
+<body data-density="relaxed" data-mode="overview">
+<header class="topbar"><div class="topbarLeft"><button id="brandHome" class="brand" type="button" title="返回总览"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>昇腾算子性能工作台</button>
+<span id="crumbOp"></span></div>
+<div class="headerTools"><label class="profilePicker">设备<select id="profileSelect" aria-label="设备"></select></label><button class="btn" type="button" id="profileInfo" aria-haspopup="dialog">查看参数</button><span class="badge bg-blue-lt" id="profileBadge"></span><span id="engine"></span><button class="btn" id="switch">算子详情 →</button></div></header>
+<dialog id="profileDialog" aria-labelledby="profileTitle">
+ <form method="dialog" class="heading"><h2 id="profileTitle">设备参数</h2><button class="btn">关闭</button></form>
+ <p id="profileNote"></p>
+ <table class="table"><thead><tr><th>设备</th><th>参数</th><th>参数值</th></tr></thead><tbody id="profileRows"></tbody></table>
+ <p data-profile-summary></p>
+</dialog>
+<section id="a5" hidden>
+ <div class="hm-tools">
+  <div class="hm-line"><strong>A5 实测 · 算子</strong><span id="a5Stats" role="status">正在读取…</span><button id="a5Exit" class="hm-link">← 理论达成率总览</button></div>
+  <div class="hm-line">
+   <select id="a5Part" aria-label="测试清单"><option>主清单</option><option value="DSV">DSV 补充</option><option>DSV 单卡</option><option>DSV 前缀</option><option>DSV 可选多卡</option></select>
+   <input type="search" id="a5Query" placeholder="算子、API、规则或用例 ID" aria-label="查找 A5 实测">
+   <select id="a5Model" aria-label="模型"></select><select id="a5Scene" aria-label="算子"></select><select id="a5Phase" aria-label="阶段"></select><select id="a5Dtype" aria-label="数据类型"></select>
+   <select id="a5Scope" aria-label="测量范围"></select>
+   <select id="a5State" aria-label="记录状态"><option value="">全部状态</option><option value="measured">有读数</option><option value="rate">有达成率</option></select>
+   <button id="a5Reset" class="hm-link">重置</button>
+  </div>
+  <div class="hm-line hm-key"><button id="a5Origin" class="hm-link" hidden></button><button id="a5Back" class="hm-link" hidden>← 全部算子</button>
+   <span id="a5Selected"></span><span id="a5Other"></span><span id="a5Hint"></span>
+   <span id="a5Legend" hidden>达成率中位数　0% <i class="hm-grad"></i> 100%　按本地 M 分区 · 每格 ×4</span><details><summary>统计口径</summary><div id="a5Info"></div></details></div>
+ </div>
+ <div class="hm-scroll"><table id="a5Table"><thead><tr id="a5SceneHead"><th>算子</th><th>关联模型</th><th>阶段</th><th>精度</th><th>规则</th><th>计时数</th><th>缺口数</th><th>各组达成率中位数范围</th></tr><tr id="a5RuleHead" hidden><th>算子 / 规则</th><th>关联模型</th><th>阶段</th><th>精度</th><th>测量范围</th><th>记录数</th><th>耗时中位数 μs</th><th><button id="a5Sort">达成率 ↕</button></th></tr></thead><tbody id="a5Rows"></tbody></table></div>
+</section>
+
+<section id="hm" hidden>
+ <div class="hm-tools">
+  <div class="hm-line"><strong>理论达成率总览</strong><span id="hmStats"></span><button id="hmHelp" class="hm-link" aria-controls="hmNotes" aria-expanded="false">达成率说明</button><button id="hmExport" class="detail-btn">导出当前表</button></div>
+  <div class="hm-line">
+   <input id="hmSearch" class="ctrl" placeholder="搜索算子 / API" aria-label="搜索算子或 API">
+   <select id="hmCat" class="ctrl" aria-label="算子域"></select>
+   <select id="hmCoverage" class="ctrl" aria-label="覆盖情况"><option value="">全部算子</option><option value="bar">有达成率</option><option value="missing">缺少达成率</option></select>
+   <select id="hmAxis" class="ctrl" aria-label="热力棒横轴"><option value="m">横轴 · 自动（采样规模）</option><optgroup label="运算量"><option value="计算量">横轴 · 计算量（次）</option><option value="搬运量">横轴 · 搬运量（字节）</option><option value="元素数">横轴 · 元素数</option></optgroup><optgroup id="hmDims" label="Shape 维度"></optgroup></select>
+   <select id="hmBasis" class="ctrl" aria-label="理论口径"></select>
+   
+   <select id="hmModel" class="ctrl" aria-label="曲线模型"></select>
+   <select id="hmType" class="ctrl" aria-label="数据类型"></select>
+   <button class="hm-link" id="hmReset">重置</button>
+  </div>
+  <div class="hm-line hm-key"><select id="hmPalette" class="ctrl" aria-label="热力棒配色"><option value="old">配色 · 红黄绿</option><option value="blue">配色 · 浅蓝到深蓝</option><option value="sea">配色 · 浅青到深绿</option><option value="warm">配色 · 橙黄蓝</option></select><span id="hmLegend"><b>达成率</b> = 理论耗时 ÷ 实测耗时 × 100%（上限 100%）</span><span>表格显示中位数</span><span class="hm-ramp">0% <i class="hm-grad"></i> 100% <i class="hm-dot"></i> 无采样</span><span id="hmScale"></span></div>
+  <div id="hmNotes" hidden>
+   <div><b>单点达成率</b>　理论耗时 ÷ 实测耗时 × 100%，上限为 100%。例如理论耗时 8 μs、实测耗时 10 μs，达成率为 80%。数值越高，说明实测性能越接近理论值。实测耗时短于理论耗时，也显示 100%。</div>
+   <div><b>表格与色条</b>　百分比是当前筛选条件下同一算子、同一数据类型所有有效点的达成率中位数，每点等权。色条从左到右表示横轴数值从小到大，颜色表示各区间的中位数。灰色表示该区间无采样。点击百分比看算子详情，点击色条查看采样点。</div>
+   <div><b>历史曲线</b>　按单次算子的计算量和逻辑读写量估算。视觉投影按 M_vis 计行，MoE 专家按路由后的行数建模，分组权重按均匀路由估算。GQA 按稠密等效计算，自动横轴为查询 token 数 B × S_q。纯搬运只计算带宽下界。</div>
+   <div><b>统计范围</b>　只统计理论耗时和实测耗时均为正的点。合计对共享的 A5 采样去重。仅有耗时表示缺少可用的理论值，待测表示没有有效读数，— 表示当前条件下未收录。</div>
+   <div><b>理论模型</b>　<span data-profile-summary></span></div>
+   <div><b>测试范围</b>　同一分支任务只计一次。局部子算子的耗时只覆盖实际测试的步骤。</div>
+   <div><b>Vector</b>　MFU 使用等效运算量。CANN-Bench 默认对每个元素的每次操作计 1 OP，普通运算、特殊函数、除法和类型转换等权。</div>
+   <div><b>横轴</b>　计算量按算子估算。单次矩阵乘按 2 × M × N × K，Vector 依据各自算法，具备完整长度的 GQA 推理按稠密等效 QKᵀ 与 PV 计算。搬运量为逻辑输入输出字节，量化输出按 2 字节估算，忽略缩放、对齐和缓存。Shape 维度只统计有该维度的点。缺少有效分组信息的 GMM 不套用单次矩阵乘。相同横轴类型使用固定对数区间。</div>
+  </div>
+ </div>
+ <div class="hm-scroll"><table id="hmTable"></table></div>
+</section>
+<dialog id="hmApiPicker" aria-labelledby="hmApiTitle" aria-describedby="hmApiContext">
+ <div class="hm-api-heading">
+  <h2 id="hmApiTitle">选择实现 API</h2>
+  <button type="button" id="hmApiClose" aria-label="关闭" autofocus>×</button>
+ </div>
+ <div id="hmApiContext"></div>
+ <div id="hmApiOptions"></div>
+</dialog>
+<dialog id="hmDetail"><div id="hmInside"></div></dialog><div class="tooltip" id="hmTip"></div>
+
+
+<div class="shell" id="shell" hidden>
+<aside class="operatorNav">
+<button id="navOverview" class="navHomeBtn" type="button">← 理论达成率总览</button>
+<input id="navSearch" class="navSearch" type="search" placeholder="筛选算子或 API" aria-label="筛选算子">
+<nav id="ops" aria-label="算子目录"></nav>
+</aside>
+<main id="main">
+<div class="heading"><h1 id="opname"></h1><span id="count"></span>
+<label id="shapeSampling" hidden>Shape <select class="ctrl" id="shapeStep" aria-label="Shape 采样"><option value="aligned">对齐 · M 每 8，B 取 2 的幂</option><option value="all" selected>全部</option></select></label>
+<button class="btn" id="reset">重置筛选</button></div>
+<div id="a5Controls" class="surface inputs" hidden>
+ <div id="a5Desc"></div><div id="a5Links" class="hm-line" hidden></div>
+ <label>测量范围<select id="a5Range"></select></label>
+ <label>阶段<select id="a5Stage"></select></label>
+ <label>横轴<select id="a5Axis"></select></label>
+ <label>刻度<select id="a5Scale"><option value="log">对数</option><option value="linear">线性</option></select></label>
+ <label>图形<select id="a5Kind"><option value="line">折线</option><option value="scatter">散点</option></select></label>
+ <div class="inputs" id="a5Dims"></div>
+ <label>查找用例<input type="search" id="a5Find" placeholder="例如 T0007-M6"></label>
+ <button class="btn" id="a5CSV">导出当前明细</button>
+</div>
+<div id="a5Missing" hidden class="surface"></div>
+
+<div id="filters" class="surface inputs">
+<label>实现 API<select id="api"></select></label><label>数据类型<select id="dtype"></select></label><label>模型<select id="model"></select></label><label>运行阶段<select id="scene" aria-describedby="stageNote"></select></label>
+<label>横轴<select id="axis"></select></label><label>算子子类型<select id="subtype"></select></label>
+<label>刻度<select id="scale"><option value="log">对数</option><option value="linear">线性</option></select></label>
+<label>图形<select id="kind"><option value="line">折线</option><option value="scatter">散点</option></select></label>
+<button id="dimsBtn" class="btn" aria-expanded="false">固定维度 / 范围</button>
+<small id="stageNote" hidden></small>
+<form id="bounds" hidden><div id="dims"></div><button class="btn btn-primary">应用</button> <button type="button" id="clear" class="btn">清空</button></form>
+</div>
+<div id="status" role="status"></div><button hidden class="btn" id="retry">重新加载</button>
+<div id="fallback" role="status" hidden>在线查询暂时不可用，已使用本页随附的数据。<button id="onlineRetry" class="btn">重试在线查询</button></div>
+<section class="surface plot">
+<div class="heading"><h2>性能曲线</h2><span id="axesNote"></span><button type="button" id="linkedSample" hidden></button><button class="btn" id="restore">恢复默认曲线</button></div>
+<div id="metrics"><label class="theoryPicker">理论模型 (<span id="theoryName"></span>)<select id="theorySelect" aria-label="理论模型"></select></label></div>
+<div id="shapeSource" hidden>
+ <strong>Shape 来源</strong>
+ <div role="group" aria-label="Shape 来源">
+  <button type="button" data-source="all" aria-pressed="true">全部 <b></b></button>
+  <button type="button" data-source="real" aria-pressed="false">模型采集 <b></b></button>
+  <button type="button" data-source="extra" aria-pressed="false">扩展采集 <b></b></button>
+ </div>
+</div>
+<div id="modelStatus" hidden></div>
+<div id="timingReview" role="status" hidden></div>
+<div id="rsiNotice" role="status" hidden></div>
+<div id="legend"></div>
+<div id="phase"></div>
+<div id="chart"></div>
+<div class="foot"><span>悬停识别曲线，点击采样点查看明细。勾选测试组可叠加比较。</span><details><summary>指标说明</summary><div>MFU 为等效运算次数除以实测时间和峰值算力。Vector 按元素操作次数估算。MBU 采用逻辑搬运量和显存带宽。<br><span data-profile-summary></span><br>仅理论达成率按 100% 封顶。MFU、MBU 显示完整估算值，超过 100% 以三角标记。菱形表示疑似耗时异常或持续阶跃的起点（至少 100 µs，超过同组前两个参考点按规模折算后较大值的 8 倍）。保留计时及统计，仅断开该点的连线。缺少依据的指标留空。<br>单组曲线优先沿用原始场景。按 M 估算时，绿色为 Decode（≤768），蓝色为 Prefill（769–8,192），橙色为拓展测试（>8,192）。叠加多组时在提示中逐点标注场景。</div></details></div>
+</section>
+<section class="surface">
+<div class="heading"><h2>测试组</h2><span id="selection"></span><button class="btn" id="selectedOnly">仅看已选</button><button class="btn" id="first">只看首组</button></div>
+<input type="search" id="groupSearch" placeholder="按用例 ID、模型、Shape、API 搜索测试组" aria-label="搜索测试组">
+<div id="groups"></div><button id="more" class="btn">显示更多</button>
+</section>
+<section class="surface" id="detail"><div class="heading"><h2>采样明细</h2><span id="sampleCount"></span></div><div class="scroll"><table class="table" id="samples"></table></div></section>
+</main>
+</div>
+<div id="plotTip" hidden></div>
+<script src="vega.min.js"></script>
+<script src="vega-lite.min.js"></script>
+<script src="chart.js"></script>
+<script src="plot-data.js"></script>
+<script src="data/meta.js"></script>
+<script src="data/curves.js"></script>
+<script src="data/config.js"></script>
+<script src="models.js"></script>
+<script src="cannbench.js"></script>
+<script src="modeling.js"></script>
+<script src="vector.js"></script>
+<script src="data/dsv41.js"></script>
+<script src="dsv41-metrics.js"></script>
+<script src="segments.js"></script>
+<script src="data/scenarios.js"></script>
+<script src="scenarios.js"></script>
+<script src="axes.js"></script>
+<script src="utilization.js"></script>
+<script src="semantics.js"></script>
+<script src="library.js"></script>
+<script src="metric-coverage.js"></script>
+<script src="device-panel.js"></script>
+<script src="a5-models.js"></script>
+<script src="a5-scenes.js"></script>
+<script src="a5.js"></script>
+<script src="a5-heat.js"></script>
+<script src="shape-catalog.js"></script>
+<script src="shape-source.js"></script>
+<script src="rsi-overlay.js"></script>
+<script src="timing-flags.js"></script>
+<script src="timing-review.js"></script>
+<script src="workbench.js"></script>
+<script src="heat.js"></script>
+</body></html>
