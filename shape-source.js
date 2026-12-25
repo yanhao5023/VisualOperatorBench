@@ -43,6 +43,14 @@ const ShapeSource=(()=>{
  function match(model,scene,c,p){
   const catalog=ShapeCatalog[model==='qwen3.5-397b'?'qwen3.5-397b-a17b':model]
   if(!catalog)return false
+  if(catalog.exactIds||catalog.exactShapes){
+   catalog._idSet??=new Set(catalog.exactIds||[])
+   catalog._shSet??=new Set(catalog.exactShapes||[])
+   if(p.id&&catalog._idSet.has(p.id))return true
+   const mSh=(p.note||'').match(/Shape=([^·]+)/)
+   if(mSh&&catalog._shSet.has(mSh[1].trim()))return true
+   return false
+  }
   const phase=(p.phase||c.phase||'')[0]
   if(catalog.inputs&&(p.ds||c.part==='DSV 单卡')){
    const signature=numericShapes(p.ds?.shape||p.input||'').join('/')
