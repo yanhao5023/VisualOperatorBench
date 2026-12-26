@@ -386,6 +386,15 @@ const A5=(()=>{
   if(p.layout)text.push('布局 '+p.layout)
   if(p.params)text.push('参数 '+p.params)
   if(p.kernel)text.push('Kernel '+p.kernel)
+  if(p.pmu){
+   const m=p.pmu,parts=[]
+   if(m.mean!=null)parts.push('mean='+m.mean+'μs')
+   if(m.p90!=null)parts.push('p90='+m.p90+'μs')
+   for(const [k,lbl] of [['aic_mac','aic_mac_ratio'],['aic_scalar','aic_scalar_ratio'],['aic_mte1','aic_mte1_ratio'],['aic_mte2','aic_mte2_ratio'],['aic_mte3','aic_mte3_ratio'],['aic_fixpipe','aic_fixpipe_ratio'],['aiv_vec','aiv_vec_ratio'],['aiv_mte2','aiv_mte2_ratio'],['aiv_mte3','aiv_mte3_ratio'],['aic_cycles','aic_total_cycles'],['temp','temp_c']]){
+    if(m[k]!=null)parts.push(lbl+'='+m[k])
+   }
+   if(parts.length)text.push('PMU '+parts.join(' · '))
+  }
   if(p.parts)text.push('分项 μs '+p.parts)
   if(p.note)text.push(p.note)
   if(p.validation)text.push('验证 '+p.validation)

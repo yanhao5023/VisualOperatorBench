@@ -742,16 +742,31 @@ function hover(e,item){
  t.style.left=Math.min(innerWidth-t.offsetWidth-10,e.clientX+16)+'px'
  t.style.top=Math.max(8,Math.min(innerHeight-t.offsetHeight-10,e.clientY+16))+'px'
 }
+const PMU_COLS=[
+ ['mean','mean µs',v=>fmtNum(v)],
+ ['p90','p90 µs',v=>fmtNum(v)],
+ ['aic_mac','aic_mac_ratio',v=>String(v)],
+ ['aic_vec','aic_vec_ratio',v=>String(v)],
+ ['aic_scalar','aic_scalar_ratio',v=>String(v)],
+ ['aic_mte1','aic_mte1_ratio',v=>String(v)],
+ ['aic_mte2','aic_mte2_ratio',v=>String(v)],
+ ['aic_mte3','aic_mte3_ratio',v=>String(v)],
+ ['aic_fixpipe','aic_fixpipe_ratio',v=>String(v)],
+ ['aiv_vec','aiv_vec_ratio',v=>String(v)],
+ ['aiv_mte2','aiv_mte2_ratio',v=>String(v)],
+ ['aiv_mte3','aiv_mte3_ratio',v=>String(v)],
+ ['aic_cycles','aic_total_cycles',v=>Number(v).toLocaleString('en-US')],
+ ['temp','temp °C',v=>String(v)],
+]
 function extractOnboardFields(r){
  const a5=r.p.a5
+ const pmu=a5?.pmu||r.p.pmu||null
  const note=String(a5?.note||r.p.note||'')
  const mSh=note.match(/Shape=([^·]+)/)
  const shape=mSh?mSh[1].trim():shapeText(r)
  const mLay=note.match(/layout=([^·]+)/)
- const layout=(a5?.actual||a5?.layout||(mLay?mLay[1].trim():'')||(note.includes('· NZ')?'NZ':note.includes('· ND')?'ND':''))||'—'
- const mMac=note.match(/\bmac=([^\s·]+)/),mMte=note.match(/\bmte2=([^\s·]+)/)
- const pmu=(mMac||mMte)?((mMac?mMac[1]:'—')+' / '+(mMte?mMte[1]:'—')):'—'
- let kernel=a5?.kernel||r.p.ds?.kernel||''
+ const layout=(a5?.actual||r.p.actual||a5?.layout||(mLay?mLay[1].trim():'')||(note.includes('· NZ')?'NZ':note.includes('· ND')?'ND':''))||'—'
+ let kernel=a5?.kernel||r.p.kernel||r.p.ds?.kernel||''
  if(!kernel&&r.p.note){
   const parts=String(r.p.note).split('·').map(s=>s.trim()).filter(Boolean)
   if(parts.length>=4&&/^[A-Za-z_][A-Za-z0-9_]+/.test(parts[parts.length-1]))kernel=parts[parts.length-1]
@@ -766,7 +781,11 @@ function renderChartDataTable(shownGroups){
  const colorByGroup=new Map()
  for(const s of visible)if(!colorByGroup.has(s.g))colorByGroup.set(s.g,s.color)
  const xLabel=shownGroups[0]?.label||'横轴'
- const headers=['测试组','模型','精度',xLabel,'Shape','实测 µs','理论 µs','达成率','MFU','MBU','权重布局','PMU (mac/mte2)','Kernel','运行阶段']
+ const activePmu=PMU_COLS.filter(([k])=>shownGroups.some(g=>g.list.some(r=>{
+  const pmu=r.p.a5?.pmu||r.p.pmu
+  return pmu&&pmu[k]!=null&&pmu[k]!==''
+ })))
+ const headers=['测试组','模型','精度',xLabel,'Shape','实测 µs','理论 µs','达成率','MFU','MBU',...activePmu.map(([,h])=>h),'权重布局','Kernel','运行阶段']
  const plainRows=[headers]
  const bodyHtml=[]
  for(const g of shownGroups){
@@ -777,7 +796,8 @@ function renderChartDataTable(shownGroups){
    const phase=r.c.phase||PhaseBands.describe(r.c,r.p)||'—'
    const ob=extractOnboardFields(r)
    const tTxt=fmtNum(r.time_us),refTxt=fmtNum(r.reference_us),rateTxt=format(r.rate),mfuTxt=format(r.mfu_pct),mbuTxt=format(r.mbu_pct)
-   plainRows.push([groupName(g),model,dtype,String(r.x),ob.shape,tTxt,refTxt,rateTxt,mfuTxt,mbuTxt,ob.layout,ob.pmu,ob.kernel,phase])
+   const pmuTxts=activePmu.map(([k,,fn])=>(ob.pmu&&ob.pmu[k]!=null&&ob.pmu[k]!=='')?fn(ob.pmu[k]):'—')
+   plainRows.push([groupName(g),model,dtype,String(r.x),ob.shape,tTxt,refTxt,rateTxt,mfuTxt,mbuTxt,...pmuTxts,ob.layout,ob.kernel,phase])
    bodyHtml.push(
     '<tr id="cd'+r.id+'"'+(r.linked?' class="picked"':'')+'>'+
     '<td><i class="groupDot" style="background:'+dotColor+'"></i>'+groupName(g)+'</td>'+
@@ -790,8 +810,8 @@ function renderChartDataTable(shownGroups){
     '<td>'+rateTxt+'</td>'+
     '<td>'+TimingReview.percent(r.mfu_pct,mfuTxt)+'</td>'+
     '<td>'+TimingReview.percent(r.mbu_pct,mbuTxt)+'</td>'+
+    pmuTxts.map(v=>'<td>'+esc(v)+'</td>').join('')+
     '<td>'+esc(ob.layout)+'</td>'+
-    '<td>'+esc(ob.pmu)+'</td>'+
     '<td class="kernCell" title="'+esc(ob.kernel)+'">'+esc(ob.kernel)+'</td>'+
     '<td>'+esc(phase)+'</td></tr>'
    )
