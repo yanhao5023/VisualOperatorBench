@@ -245,11 +245,11 @@ body.a5-detail #filters,body.a5-detail #resetOld{display:none}
 #chartDataMeta{flex:1;color:#5e6d82;font-size:12px;font-variant-numeric:tabular-nums}
 .chartDataBar .btn{min-height:26px;padding:3px 10px;font-size:12px}
 .chartDataScroll{max-height:290px;margin:4px 0 2px;border:1px solid #e3eaf3;border-radius:10px}
-#chartDataTable{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;margin:0}
-#chartDataTable th{position:sticky;top:0;background:#f1f5fa;z-index:1;padding:6px 9px}
-#chartDataTable td{padding:6px 9px}
+#chartDataTable{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;margin:0;width:max-content;min-width:100%}
+#chartDataTable th{position:sticky;top:0;background:#f1f5fa;z-index:1;padding:6px 9px;text-transform:none;letter-spacing:0;text-align:left;color:#334155;font-weight:600}
+#chartDataTable td{padding:6px 9px;text-align:left}
 #chartDataTable tr:hover td{background:#f7faff}
 #chartDataTable tr.picked td{background:#e6f1ff}
 #chartDataTable tr.picked td:first-child{box-shadow:inset 3px 0 #2765ec}
-#chartDataTable .kernCell{max-width:240px;overflow:hidden;text-overflow:ellipsis}
+#chartDataTable .kernCell{max-width:260px;overflow:hidden;text-overflow:ellipsis}
 #chartDataTable .groupDot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}

@@ -52,7 +52,7 @@ const A5=(()=>{
    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
   }
   if(!online)throw Error('请打开 client 中的离线分享版，或访问工作台服务')
-  const res=await fetch('data/a5/'+encodeURIComponent(key)+'.txt')
+  const res=await fetch('data/a5/'+encodeURIComponent(key)+'.txt?v=20261226b')
   if(!res.ok)throw Error('读取失败 '+res.status)
   return res.json()
  }
