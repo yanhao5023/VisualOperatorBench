@@ -129,6 +129,15 @@
 <div id="legend"></div>
 <div id="phase"></div>
 <div id="chart"></div>
+<div id="chartDataWrap" hidden>
+ <div class="chartDataBar">
+  <strong>当前折线图上板数据</strong>
+  <span id="chartDataMeta"></span>
+  <button type="button" class="btn" id="chartDataCopy">复制表格</button>
+  <button type="button" class="btn" id="chartDataCsv">导出 CSV</button>
+ </div>
+ <div class="scroll chartDataScroll"><table class="table" id="chartDataTable"></table></div>
+</div>
 <div class="foot"><span>悬停识别曲线，点击采样点查看明细。勾选测试组可叠加比较。</span><details><summary>指标说明</summary><div>MFU 为等效运算次数除以实测时间和峰值算力。Vector 按元素操作次数估算。MBU 采用逻辑搬运量和显存带宽。<br><span data-profile-summary></span><br>仅理论达成率按 100% 封顶。MFU、MBU 显示完整估算值，超过 100% 以三角标记。菱形表示疑似耗时异常或持续阶跃的起点（至少 100 µs，超过同组前两个参考点按规模折算后较大值的 8 倍）。保留计时及统计，仅断开该点的连线。缺少依据的指标留空。<br>单组曲线优先沿用原始场景。按 M 估算时，绿色为 Decode（≤768），蓝色为 Prefill（769–8,192），橙色为拓展测试（>8,192）。叠加多组时在提示中逐点标注场景。</div></details></div>
 </section>
 <section class="surface">

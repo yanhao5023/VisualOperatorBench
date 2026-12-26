@@ -238,3 +238,18 @@ body.a5-detail #filters,body.a5-detail #resetOld{display:none}
 #timingReview button{margin-left:auto;white-space:nowrap;border:0;background:transparent;color:#095bc1}
 .timingFlag{display:block;color:#ad233d;font-size:11px;white-space:nowrap}
 .peakFlag{color:#975002;white-space:nowrap}
+
+#chartDataWrap{border-top:1px solid var(--border);margin:10px 0 8px;padding-top:10px}
+.chartDataBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:13px}
+.chartDataBar strong{font-size:13px;font-weight:600;color:#1e3552}
+#chartDataMeta{flex:1;color:#5e6d82;font-size:12px;font-variant-numeric:tabular-nums}
+.chartDataBar .btn{min-height:26px;padding:3px 10px;font-size:12px}
+.chartDataScroll{max-height:290px;margin:4px 0 2px;border:1px solid #e3eaf3;border-radius:10px}
+#chartDataTable{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;margin:0}
+#chartDataTable th{position:sticky;top:0;background:#f1f5fa;z-index:1;padding:6px 9px}
+#chartDataTable td{padding:6px 9px}
+#chartDataTable tr:hover td{background:#f7faff}
+#chartDataTable tr.picked td{background:#e6f1ff}
+#chartDataTable tr.picked td:first-child{box-shadow:inset 3px 0 #2765ec}
+#chartDataTable .kernCell{max-width:240px;overflow:hidden;text-overflow:ellipsis}
+#chartDataTable .groupDot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}

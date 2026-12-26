@@ -742,6 +742,66 @@ function hover(e,item){
  t.style.left=Math.min(innerWidth-t.offsetWidth-10,e.clientX+16)+'px'
  t.style.top=Math.max(8,Math.min(innerHeight-t.offsetHeight-10,e.clientY+16))+'px'
 }
+function extractOnboardFields(r){
+ const a5=r.p.a5
+ const note=String(a5?.note||r.p.note||'')
+ const mSh=note.match(/Shape=([^·]+)/)
+ const shape=mSh?mSh[1].trim():shapeText(r)
+ const mLay=note.match(/layout=([^·]+)/)
+ const layout=(a5?.actual||a5?.layout||(mLay?mLay[1].trim():'')||(note.includes('· NZ')?'NZ':note.includes('· ND')?'ND':''))||'—'
+ const mMac=note.match(/\bmac=([^\s·]+)/),mMte=note.match(/\bmte2=([^\s·]+)/)
+ const pmu=(mMac||mMte)?((mMac?mMac[1]:'—')+' / '+(mMte?mMte[1]:'—')):'—'
+ let kernel=a5?.kernel||r.p.ds?.kernel||''
+ if(!kernel&&r.p.note){
+  const parts=String(r.p.note).split('·').map(s=>s.trim()).filter(Boolean)
+  if(parts.length>=4&&/^[A-Za-z_][A-Za-z0-9_]+/.test(parts[parts.length-1]))kernel=parts[parts.length-1]
+ }
+ return {shape,layout,pmu,kernel:kernel||'—'}
+}
+let chartTableRows=[]
+function renderChartDataTable(shownGroups){
+ const wrap=$('chartDataWrap'),table=$('chartDataTable'),meta=$('chartDataMeta')
+ if(!wrap||!table)return
+ if(!shownGroups.length){wrap.hidden=true;table.replaceChildren();chartTableRows=[];return}
+ const colorByGroup=new Map()
+ for(const s of visible)if(!colorByGroup.has(s.g))colorByGroup.set(s.g,s.color)
+ const xLabel=shownGroups[0]?.label||'横轴'
+ const headers=['测试组','模型','精度',xLabel,'Shape','实测 µs','理论 µs','达成率','MFU','MBU','权重布局','PMU (mac/mte2)','Kernel','运行阶段']
+ const plainRows=[headers]
+ const bodyHtml=[]
+ for(const g of shownGroups){
+  const dotColor=colorByGroup.get(g)||'#1967d2'
+  for(const r of g.list){
+   const model=(r.p.a5&&!A5.active()&&$('model').value)||r.c.model_name||'—'
+   const dtype=r.c.dtype||'—'
+   const phase=r.c.phase||PhaseBands.describe(r.c,r.p)||'—'
+   const ob=extractOnboardFields(r)
+   const tTxt=fmtNum(r.time_us),refTxt=fmtNum(r.reference_us),rateTxt=format(r.rate),mfuTxt=format(r.mfu_pct),mbuTxt=format(r.mbu_pct)
+   plainRows.push([groupName(g),model,dtype,String(r.x),ob.shape,tTxt,refTxt,rateTxt,mfuTxt,mbuTxt,ob.layout,ob.pmu,ob.kernel,phase])
+   bodyHtml.push(
+    '<tr id="cd'+r.id+'"'+(r.linked?' class="picked"':'')+'>'+
+    '<td><i class="groupDot" style="background:'+dotColor+'"></i>'+groupName(g)+'</td>'+
+    '<td>'+esc(model)+'</td>'+
+    '<td>'+esc(dtype)+'</td>'+
+    '<td>'+esc(r.x)+'</td>'+
+    '<td>'+ShapeSource.badge(r)+esc(ob.shape)+'</td>'+
+    '<td>'+TimingReview.timing(r.time_us,r.timingFlag)+'</td>'+
+    '<td>'+refTxt+'</td>'+
+    '<td>'+rateTxt+'</td>'+
+    '<td>'+TimingReview.percent(r.mfu_pct,mfuTxt)+'</td>'+
+    '<td>'+TimingReview.percent(r.mbu_pct,mbuTxt)+'</td>'+
+    '<td>'+esc(ob.layout)+'</td>'+
+    '<td>'+esc(ob.pmu)+'</td>'+
+    '<td class="kernCell" title="'+esc(ob.kernel)+'">'+esc(ob.kernel)+'</td>'+
+    '<td>'+esc(phase)+'</td></tr>'
+   )
+  }
+ }
+ chartTableRows=plainRows
+ meta.textContent=shownGroups.length+' 组 · '+(plainRows.length-1)+' 个上板实测点'
+ table.innerHTML='<thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+bodyHtml.join('')+'</tbody>'
+ wrap.hidden=false
+}
 function plot(frame=false){
  const playback=frame===true
  const active=ShapeSource.filter(selected()),host=$('chart')
@@ -769,16 +829,17 @@ function plot(frame=false){
  if(playing)$('legend').querySelector('[data-play="'+playing+'"]')?.focus({preventScroll:true})
  const left=visible.some(s=>s.axis==='left'),right=visible.some(s=>s.axis==='right')
  $('axesNote').textContent=left&&right?'左轴 · 耗时 (µs)　右轴 · 百分比 (%)':left?'耗时 (µs)':right?'百分比 (%)':''
- if(!visible.length){RsiOverlay.stopAll();host.textContent=active.length?'勾选指标或图例显示曲线，也可以恢复默认曲线。':'请在下方选择测试组。';return}
+ if(!visible.length){RsiOverlay.stopAll();renderChartDataTable([]);host.textContent=active.length?'勾选指标或图例显示曲线，也可以恢复默认曲线。':'请在下方选择测试组。';return}
  const linked=$('linkedSample').hidden?null:active.flatMap(g=>g.list).find(r=>r.linked)
  const view={series:visible,selected:linked?.id,clipPoints:$('shapeSource').hidden,chartType:$('kind').value,fit:'raw',xAxis:{scale:$('scale').value,label:active[0].label},yAxis:{label:'耗时 (µs)'},rightAxis:{label:'百分比 (%)',min:0,max:100,ticks:[0,25,50,75,100]}}
  const prepared=PerformanceChart.prepare(view,Math.max(260,host.clientWidth-4),335)
- if(prepared.empty){RsiOverlay.stopAll();host.textContent=prepared.empty;return}
+ if(prepared.empty){RsiOverlay.stopAll();renderChartDataTable([]);host.textContent=prepared.empty;return}
  const {spec,rows}=prepared
  for(const d of rows)if(d.role==='point'&&!d.warning)d.shape=visible.find(s=>s.label===d.label).shape
  chart=PerformanceChart.create(spec,host,'svg')
  PerformanceChart.update(chart,rows)
  const shown=new Set(visible.map(s=>s.g))
+ renderChartDataTable([...shown])
  if(shown.size===1){
    const [g]=shown
    const curve={...g.c,x_label:g.label,points:g.list.map(r=>({...r.p,tokenM:ShapeAxes.describe(r.c,r.p).d.M,x:r.x}))}
@@ -804,9 +865,38 @@ function plot(frame=false){
    }
    $('samples').querySelector('.picked')?.classList.remove('picked')
    const row=$('r'+p.r.id)
-   row.classList.add('picked');row.scrollIntoView({block:'center'})
+   row?.classList.add('picked')
+   const cdTable=$('chartDataTable')
+   cdTable?.querySelector('.picked')?.classList.remove('picked')
+   const cdRow=$('cd'+p.r.id)
+   if(cdRow){
+    cdRow.classList.add('picked')
+    const box=cdRow.closest('.chartDataScroll')
+    if(box)box.scrollTop+=cdRow.getBoundingClientRect().top-box.getBoundingClientRect().top-(box.clientHeight-cdRow.offsetHeight)/2
+   }else row?.scrollIntoView({block:'center'})
  })
 }
+
+$('chartDataCopy')?.addEventListener('click',async()=>{
+ if(chartTableRows.length<2)return
+ const tsv=chartTableRows.map(r=>r.map(v=>String(v??'').replace(/\t|\r|\n/g,' ')).join('\t')).join('\n')
+ try{
+  await navigator.clipboard.writeText(tsv)
+  const btn=$('chartDataCopy'),old=btn.textContent
+  btn.textContent='已复制 ✓'
+  setTimeout(()=>{btn.textContent=old},1500)
+ }catch{
+  const ta=document.createElement('textarea');ta.value=tsv;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove()
+ }
+})
+$('chartDataCsv')?.addEventListener('click',()=>{
+ if(chartTableRows.length<2)return
+ const text=chartTableRows.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'}))
+ a.download=(op||'chart').replace(/[\\/:*?"<>|]/g,'_')+'-onboard-data.csv'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+})
 
 $('chart').onmouseleave=unhover
 $('legend').onmouseover=e=>focusLine(e.target.closest('[data-line]')?.dataset.line)
