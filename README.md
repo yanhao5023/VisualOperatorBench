@@ -185,3 +185,23 @@ python3 tools/export_static.py --output /tmp/vob-gh-pages
 ```
 
 将 `/tmp/vob-gh-pages` 覆盖到本仓库根目录（注意保留本仓库的 `README.md` 和 `scripts/`），运行校验后推送至 `main` 即可。
+
+## RSI Shape provenance
+
+The RSI MatMulV3 snapshot is being mapped to the upstream VisualOperatorBench source. See [Shape provenance and mapping](docs/rsi-shape-provenance.md) and [mapping policy](docs/rsi-shape-mapping.md). Existing RSI records remain unchanged until a row-level mapping is reviewed and frozen.
+
+## RSI MatMulV3 workbench integration
+
+`data/matmul-rsi.json` is the first operator-level integration. It contains the 11-round MatMulV3 optimization summary and the exact/ambiguous source mapping candidates that can be derived from the current VisualOperatorBench A5 shards. `src/pages/npu-workbench.js` loads the file into the existing hardware summary drawer under `RSI MatMulV3`.
+
+The integration deliberately keeps two measurements separate. VisualOperatorBench `points[*].us` is an end-to-end scenario time. RSI MatMulV3 timings are isolated operator measurements. The workbench displays the latter only when an exact occurrence mapping and an operator measurement are available. Unmapped or ambiguous rows remain in the JSON provenance section and are not presented as precise operator timing.
+
+Rebuild the mapping with the frozen RSI snapshot using the helper below.
+
+```bash
+python3 scripts/build_matmul_rsi_mapping.py \
+  --repository . \
+  --shapes /path/to/operator-rsi/tasks/a5-linear-78703/shapes.csv \
+  --operator-csv /path/to/operator-rsi/dist/mat_mul_v3/performance/10.01.tail_stream.l2.csv \
+  --output data/matmul-rsi.json
+```

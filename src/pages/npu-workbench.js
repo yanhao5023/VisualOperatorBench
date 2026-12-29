@@ -1780,7 +1780,8 @@
     let rows = ONBOARD_ROWS.filter(r => {
       if (state.drawerTab !== 'all' && r.source !== state.drawerTab) return false;
       if (!q) return true;
-      return [r.model, r.version, r.shape, r.kernel, r.sourceLabel, r.operator].join(' ').toLowerCase().includes(q);
+      return [r.model, r.version, r.shape, r.kernel, r.sourceLabel, r.operator,
+        r.sourceRecordId, r.localShapeId, r.mappingStatus].join(' ').toLowerCase().includes(q);
     });
     const { col, dir } = state.drawerSort;
     rows.sort((a, b) => {
@@ -1790,7 +1791,8 @@
     });
 
     const realMm = ONBOARD_ROWS.filter(r => r.source === 'real-minimax').length;
-    const avgAch = rows.length ? rows.reduce((s, r) => s + r.achievementPct, 0) / rows.length : 0;
+    const withAchievement = rows.filter(r => typeof r.achievementPct === 'number');
+    const avgAch = withAchievement.length ? withAchievement.reduce((s, r) => s + r.achievementPct, 0) / withAchievement.length : 0;
     document.getElementById('drawerKpis').innerHTML = `
       <span><b>${rows.length}</b>当前条数</span>
       <span><b>${realMm}</b>MiniMax 实测</span>
@@ -1805,15 +1807,15 @@
         <td>${escHtml(r.version)}</td>
         <td class="mono">${escHtml(r.shape)}</td>
         <td>${escHtml(r.dtype)}</td>
-        <td class="num"><b>${r.measuredUs.toFixed(3)}</b></td>
-        <td class="num">${r.theoreticalUs.toFixed(2)}</td>
-        <td class="num" style="color:${r.achievementPct >= 70 ? '#137333' : '#b06000'};font-weight:600">${r.achievementPct.toFixed(1)}%</td>
-        <td class="num">${r.mfuPct.toFixed(1)}%</td>
-        <td class="num">${r.mbuPct.toFixed(1)}%</td>
+        <td class="num"><b>${r.measuredUs == null ? '—' : r.measuredUs.toFixed(3)}</b></td>
+        <td class="num">${r.theoreticalUs == null ? '—' : r.theoreticalUs.toFixed(2)}</td>
+        <td class="num" style="color:${r.achievementPct == null ? 'var(--wb-muted)' : r.achievementPct >= 70 ? '#137333' : '#b06000'};font-weight:600">${r.achievementPct == null ? '—' : r.achievementPct.toFixed(1) + '%'}</td>
+        <td class="num">${r.mfuPct == null ? '—' : r.mfuPct.toFixed(1) + '%'}</td>
+        <td class="num">${r.mbuPct == null ? '—' : r.mbuPct.toFixed(1) + '%'}</td>
         <td class="num">${r.blockNum}</td>
-        <td class="num">${r.cubeUtilPct.toFixed(1)}%</td>
-        <td class="num">${r.aicMte2Ratio.toFixed(1)}%</td>
-        <td class="num">${r.l2ReadHitPct.toFixed(1)}%</td>
+        <td class="num">${r.cubeUtilPct == null ? '—' : r.cubeUtilPct.toFixed(1) + '%'}</td>
+        <td class="num">${r.aicMte2Ratio == null ? '—' : r.aicMte2Ratio.toFixed(1) + '%'}</td>
+        <td class="num">${r.l2ReadHitPct == null ? '—' : r.l2ReadHitPct.toFixed(1) + '%'}</td>
         <td class="mono" style="color:var(--wb-muted);max-width:220px;overflow:hidden;text-overflow:ellipsis">${escHtml(r.kernel)}</td>
       </tr>`;
     }).join('');
@@ -2429,11 +2431,80 @@
     }
   }
 
+  // Load operator-level MatMulV3 evidence separately from the end-to-end RSI
+  // overlay. The mapping file explicitly keeps scenario_us and operator_us
+  // apart, so the workbench never presents a scenario time as an operator time.
+  async function loadSiteMatmulSnapshot() {
+    if (location.protocol === 'file:') return;
+    try {
+      const response = await fetch('data/matmul-rsi.json', { cache: 'no-cache' });
+      if (!response.ok) return;
+      const data = await response.json();
+      const rows = [];
+      for (const scene of (data.linear_scene_summary || [])) {
+        rows.push({
+          source: 'rsi-matmul', sourceLabel: 'RSI MatMulV3', group: scene.scene, model: 'MatMulV3',
+          operator: 'Linear scene mapping', version: 'VisualOperatorBench main',
+          shape: `${scene.records} records · ${scene.local_shapes} local shapes`, dtype: 'scene',
+          phase: scene.phases.join(' / '), measuredUs: null, theoreticalUs: null,
+          achievementPct: null, mfuPct: null, mbuPct: null, meanUs: null, p90Us: null,
+          blockNum: null, cubeUtilPct: null, aicMacRatio: null, aicMte1Ratio: null,
+          aicMte2Ratio: null, aicFixpRatio: null, aivVecRatio: null, l2ReadHitPct: null,
+          l2WriteHitPct: null, hbmReadBw: null, tempC: null,
+          kernel: `Linear scene · ${scene.scene}`, status: 'mapped', mappingStatus: 'scene_summary'
+        });
+      }
+      for (const item of (data.round_summaries || [])) {
+        rows.push({
+          source: 'rsi-matmul', sourceLabel: 'RSI MatMulV3', group: 'MatMulV3 RSI', model: 'MatMulV3',
+          operator: 'MatMulV3 round summary', version: `Round ${item.round} · ${item.version}`,
+          shape: `${item.samples} inputs · ${item.measured} new / ${item.reused} reused`, dtype: 'mixed',
+          phase: 'Round summary', measuredUs: item.mean_us, theoreticalUs: null,
+          achievementPct: null, mfuPct: null, mbuPct: null, meanUs: item.mean_us,
+          p90Us: item.mean_us, blockNum: 28, cubeUtilPct: null, aicMacRatio: null,
+          aicMte1Ratio: null, aicMte2Ratio: null, aicFixpRatio: null, aivVecRatio: null,
+          l2ReadHitPct: null, l2WriteHitPct: null, hbmReadBw: null, tempC: null,
+          kernel: `${item.decision || item.version} · ${item.total_gain_pct.toFixed(3)}% total`,
+          status: 'measured', mappingStatus: 'round_summary'
+        });
+      }
+      for (const item of (data.mappings || [])) {
+        if (item.mapping_status !== 'exact' || !item.operator) continue;
+        const s = item.shape;
+        rows.push({
+          source: 'rsi-matmul', sourceLabel: 'RSI MatMulV3', group: item.source_record_id,
+          model: 'MatMulV3', operator: 'MatMulV3 operator segment', version: '10.01.tail_stream',
+          shape: `${s.M} × ${s.K} × ${s.N} · ${item.local_shape_id}`, dtype: s.dtype,
+          phase: item.source_phase || 'Mapped segment', measuredUs: item.operator.current_us,
+          theoreticalUs: null, achievementPct: null, mfuPct: null, mbuPct: null,
+          meanUs: item.operator.current_us, p90Us: item.operator.current_us, blockNum: 28,
+          cubeUtilPct: null, aicMacRatio: null, aicMte1Ratio: null, aicMte2Ratio: null,
+          aicFixpRatio: null, aivVecRatio: null, l2ReadHitPct: null, l2WriteHitPct: null,
+          hbmReadBw: null, tempC: null,
+          kernel: `${item.kernel} · ${item.source_record_id}`,
+          sourceRecordId: item.source_record_id, localShapeId: item.local_shape_id,
+          mappingStatus: item.mapping_status, status: 'measured'
+        });
+      }
+      if (!rows.length) return;
+      ONBOARD_ROWS = ONBOARD_ROWS.filter(r => r.source !== 'rsi-matmul').concat(rows);
+      const badge = document.getElementById('rsiBadge');
+      if (badge) {
+        badge.className = 'pill good';
+        badge.textContent = 'RSI ×' + rows.length + ' · MatMul';
+      }
+      renderOnboardTable();
+    } catch (_) {
+      // Keep the normal workbench usable when the optional mapping is absent.
+    }
+  }
+
   // Init
   bindTrackInteractions('A');
   bindTrackInteractions('B');
   resetSpanForSelection();
   refreshAll();
   loadSiteRsiSnapshot();
+  loadSiteMatmulSnapshot();
   requestAnimationFrame(tick);
 })();
