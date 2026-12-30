@@ -1,6 +1,6 @@
 (function (root, factory) {
-  root.WorkbenchStore = factory(root.PipelineIR, root.AscendCMapper);
-})(typeof globalThis !== 'undefined' ? globalThis : window, function (PipelineIR, AscendCMapper) {
+  root.WorkbenchStore = factory(root.PipelineIR, root.AscendCMapper, root.OperatorCatalog);
+})(typeof globalThis !== 'undefined' ? globalThis : window, function (PipelineIR, AscendCMapper, OperatorCatalog) {
   'use strict';
 
   const HANDOFF_KEY = 'vob_wb_handoff_v2';
@@ -13,65 +13,56 @@
   /**
    * Shared multi-page Workbench Store.
    * Powers standalone `pipeline-workbench.html` and `core-workbench.html`
-   * with unified dataset registry, PR #3 MatMulV3 real data, cross-page handoff,
-   * and incoming drill-down context from `index.html`.
+   * with unified operator × scenario dataset registry, multi-model Linear/MatMul RSI data,
+   * cross-page handoff, and incoming drill-down context from `index.html` & `a5-linear.html`.
    */
   function createStore(options) {
     const opts = options || {};
     const RAW = window.NPU_WORKBENCH_DATA || { datasets: {}, onboardRows: [] };
     const DATASETS = {};
+    const BUILTIN_IDS = new Set();
 
-    // 1. Upgrade built-in example datasets into Unified 14-Lane Pipeline IR
+    // 1. Upgrade built-in trace & reference datasets into Unified 14-Lane Pipeline IR
     for (const [id, rawDs] of Object.entries(RAW.datasets || {})) {
       const upgraded = AscendCMapper.upgradeLegacyDataset(rawDs);
-      if (upgraded && !/示例/.test(upgraded.shortName || '')) {
-        upgraded.shortName = `[示例流水] ${upgraded.shortName || upgraded.name}`;
+      if (!upgraded) continue;
+      if (id === 'sparse_mla_125') {
+        upgraded.group = 'Attention / MLA 实测';
+        upgraded.model = 'SparseFlashMlaVllm';
+        upgraded.scene = 'Sparse MLA (Decode 用例 125)';
+        upgraded.shortName = 'SparseFlashMlaVllm · Sparse MLA (Decode 实测 Trace)';
+      } else {
+        upgraded.group = '参考示例场景';
+        if (!/示例/.test(upgraded.shortName || '')) {
+          upgraded.shortName = `${upgraded.shortName || upgraded.name} (示例)`;
+        }
       }
       DATASETS[id] = upgraded;
+      BUILTIN_IDS.add(id);
     }
 
-    // 2. Built-in PR #3 MatMulV3 Measured Datasets (exact PR #3 isolated segment measurements)
-    const pr3Prefill = AscendCMapper.synthesizeFromOperatorCase({
-      id: 'matmul_v3_pr3_s77768',
-      op: 'MatMulV3',
-      caseId: 'A5:P_00418:180 (s77768)',
-      shape: 'M=3930, K=5120, N=5120',
-      dtype: 'BF16',
-      nativeUs: 577.785,
-      measuredUs: 577.938,
-      baseLabel: 'Native 实测 (PR #3)',
-      baseShort: 'Native',
-      candLabel: '10.01 实测 (PR #3)',
-      candShort: '10.01',
-      blockNum: 28,
-      kernel: 'MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic',
-      name: '[PR #3 实测耗时 · IR 示例流水] MatMulV3 3930×5120×5120',
-      shortName: '[PR #3 实测] MatMulV3 · 3930×5120×5120',
-      hardwareNote: 'Ascend 950DT · PR #3 实测片段 (A5:P_00418:180) · 流水为 IR 推演示例',
-      pmu: { aic_mac: 0.79, aic_mte2: 0.62, aic_mte1: 0.48, aic_fixpipe: 0.22, blk: 28, aic_l2_r_pct: 66.4 }
-    });
-    DATASETS[pr3Prefill.id] = pr3Prefill;
+    // 2. Register curated real-measured Linear / MatMul RSI scenarios across models & operator scenes
+    const catalog = OperatorCatalog || null;
+    if (catalog) {
+      const featured = catalog.buildFeaturedLinearScenarios({
+        a5LinearData: window.A5_LINEAR_DATA || [],
+        a5LinearLabels: window.A5_LINEAR_LABELS || []
+      });
+      for (const spec of featured) {
+        const ds = AscendCMapper.synthesizeFromOperatorCase(spec);
+        DATASETS[ds.id] = ds;
+        BUILTIN_IDS.add(ds.id);
+      }
+    }
 
-    const pr3Decode = AscendCMapper.synthesizeFromOperatorCase({
-      id: 'matmul_v3_pr3_s01222',
-      op: 'MatMulV3',
-      caseId: 'A5:D_00228:110 (s01222)',
-      shape: 'M=8, K=5120, N=32',
-      dtype: 'BF16',
-      nativeUs: 5.619,
-      measuredUs: 5.532,
-      baseLabel: 'Native 实测 (PR #3)',
-      baseShort: 'Native',
-      candLabel: '10.01 实测 (+1.55%)',
-      candShort: '10.01',
-      blockNum: 28,
-      kernel: 'MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic',
-      name: '[PR #3 实测耗时 · IR 示例流水] MatMulV3 Decode 8×5120×32',
-      shortName: '[PR #3 实测] MatMulV3 Decode · 8×5120×32',
-      hardwareNote: 'Ascend 950DT · PR #3 实测片段 (A5:D_00228:110) · 流水为 IR 推演示例',
-      pmu: { aic_mac: 0.24, aic_mte2: 0.76, aic_mte1: 0.34, aic_fixpipe: 0.18, blk: 28, aic_l2_r_pct: 58.2 }
-    });
-    DATASETS[pr3Decode.id] = pr3Decode;
+    // Seed drawer rows immediately with A5 Linear RSI data + built-in onboard rows
+    const initialRsiRows = catalog
+      ? catalog.buildDrawerRows({
+          a5LinearData: window.A5_LINEAR_DATA || [],
+          a5LinearLabels: window.A5_LINEAR_LABELS || [],
+          matmulSummary: null
+        })
+      : [];
 
     const state = {
       pageKind: opts.pageKind || 'pipeline', // 'pipeline' | 'core'
@@ -93,14 +84,15 @@
       coreFilterLine: 0,
       playhead: 12.0,
       playing: false,
-      speed: opts.pageKind === 'core' ? 0.25 : 1,
+      speed: opts.pageKind === 'core' ? 0.25 : 0.25,
       totalSpan: 66,
       viewStart: 0,
       viewEnd: 66,
       selectedEvent: null,
       animPhase: 0,
-      onboardRows: (RAW.onboardRows || []).slice(),
-      pr3Stats: null,
+      onboardRows: (RAW.onboardRows || []).filter(r => r.source !== 'sample-rsi').concat(initialRsiRows),
+      matmulSummary: null,
+      rsiStats: null,
       contextInfo: null,
       returnHash: ''
     };
@@ -178,7 +170,7 @@
     function saveCrossPageHandoff() {
       try {
         const ds = getDS();
-        const isBuiltin = Boolean(RAW.datasets?.[ds.id] || ds.id === pr3Prefill.id || ds.id === pr3Decode.id);
+        const isBuiltin = BUILTIN_IDS.has(ds.id);
         const payload = {
           ts: Date.now(),
           opId: state.opId,
@@ -209,7 +201,97 @@
     }
 
     /**
-     * Restore either cross-page handoff (Pipeline <-> Core) or Operator Detail drill-down.
+     * Build a dataset for a drill-down case, automatically upgrading to real measured RSI rounds
+     * whenever the case or (M, K, N) shape matches A5 Linear RSI or MatMulV3 RSI evidence.
+     */
+    function buildDatasetFromDrilldown(info) {
+      const rsiHit = catalog
+        ? catalog.lookupRsiMeasurements({
+            caseId: info.caseId,
+            shape: info.shape,
+            a5LinearData: window.A5_LINEAR_DATA || [],
+            a5LinearLabels: window.A5_LINEAR_LABELS || [],
+            matmulSummary: state.matmulSummary
+          })
+        : null;
+
+      const resolvedMeta = catalog
+        ? catalog.resolveCaseMeta({
+            caseId: info.caseId,
+            model: info.model,
+            op: info.opName,
+            scene: info.scene,
+            phase: info.phase,
+            shape: info.shape
+          })
+        : { model: info.model || '', operator: info.opName, scene: info.scene || info.opName, phase: info.phase || '' };
+
+      const model = info.model || (rsiHit && rsiHit.meta.model) || resolvedMeta.model;
+      const opName = info.opName || (rsiHit && rsiHit.meta.operator) || resolvedMeta.operator || 'Linear';
+      const scene = info.scene || (rsiHit && rsiHit.meta.scene) || resolvedMeta.scene || opName;
+      const phase = info.phase || (rsiHit && rsiHit.meta.phase) || resolvedMeta.phase || '';
+      const shape = info.shape || (rsiHit && rsiHit.shape) || '';
+      const dtype = info.dtype || (rsiHit && rsiHit.dtype) || 'BF16';
+      const nativeUs = info.nativeUs > 0
+        ? info.nativeUs
+        : (rsiHit ? rsiHit.nativeUs : (info.measuredUs > 0 ? info.measuredUs * 1.12 : 21.0));
+      const measuredUs = info.measuredUs > 0
+        ? info.measuredUs
+        : (rsiHit ? rsiHit.measuredUs : 18.5);
+      const gainPct = nativeUs > 0 ? ((nativeUs - measuredUs) / nativeUs) * 100 : null;
+      const gainTag = rsiHit && gainPct != null ? ` (${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(1)}%)` : '';
+
+      const extraVersions = [];
+      if (rsiHit && rsiHit.rounds && rsiHit.rounds.length > 1) {
+        const inter = rsiHit.rounds.filter(r => r.round !== rsiHit.latestRound);
+        const picked = inter.length <= 3 ? inter : [inter[0], inter[Math.floor(inter.length / 2)], inter[inter.length - 1]];
+        for (const r of picked) {
+          extraVersions.push({
+            id: `r${r.round}`,
+            label: `RSI ${r.label} (${r.gainPct >= 0 ? '+' : ''}${r.gainPct.toFixed(1)}%)`,
+            shortLabel: r.shortLabel,
+            formalUs: r.customUs,
+            optFactor: r.gainPct >= 0 ? 1.02 : 1.18,
+            note: `RSI 第 ${r.round} 轮 · ${r.label} · 实测 ${r.customUs.toFixed(3)} μs`
+          });
+        }
+      }
+
+      const displayPrefix = [model, opName].filter(Boolean).join(' · ');
+      const shortShape = shape ? shape.replace(/M=(\d+),\s*K=(\d+),\s*N=(\d+)/i, '$1×$2×$3') : (info.caseId || '实测');
+      const linearCaseId = (rsiHit && rsiHit.source === 'linear-rsi') ? rsiHit.caseId : (info.linearCaseId || '');
+
+      const synth = AscendCMapper.synthesizeFromOperatorCase({
+        id: 'drill_' + (info.caseId || `${model}_${opName}_${shortShape}`).replace(/[^a-zA-Z0-9_]/g, '_'),
+        group: '当前下钻 / 导入',
+        model,
+        op: opName,
+        scene,
+        phase,
+        caseId: info.caseId || (rsiHit ? rsiHit.caseId : ''),
+        linearCaseId,
+        shape,
+        dtype,
+        measuredUs,
+        nativeUs,
+        baseLabel: rsiHit ? 'Native 基线 (实测)' : '基线参考',
+        baseShort: 'Native',
+        candLabel: rsiHit ? `RSI R${rsiHit.latestRound} ${rsiHit.latestRoundLabel}${gainTag}` : '当前实测',
+        candShort: rsiHit ? `R${rsiHit.latestRound}` : 'Current',
+        extraVersions,
+        kernel: info.kernel || (rsiHit && rsiHit.kernel) || '',
+        pmu: info.pmu || {},
+        blockNum: (info.pmu && info.pmu.blk) || 28,
+        name: `${displayPrefix} · ${shortShape}${gainTag}`,
+        shortName: `${displayPrefix} (${shortShape}${gainTag})`,
+        hardwareNote: `Ascend 950DT · ${displayPrefix}${phase ? ' · ' + phase : ''}${info.caseId ? ' · ' + info.caseId : ''}${rsiHit ? ' · 已联动 RSI 实测' : ''}`
+      });
+
+      return { synth, rsiHit, resolved: { model, opName, scene, phase, shape, dtype, measuredUs, nativeUs, gainPct, linearCaseId } };
+    }
+
+    /**
+     * Restore either cross-page handoff (Pipeline <-> Core) or Operator/Linear RSI drill-down.
      */
     function applyIncomingContext() {
       const params = new URLSearchParams(location.search);
@@ -251,7 +333,7 @@
         } catch (_) {}
       }
 
-      // Case 2: Incoming drill-down from `index.html` Operator Detail page
+      // Case 2: Incoming drill-down from `index.html` or `a5-linear.html`
       const opParam = params.get('op');
       const caseParam = params.get('case');
       const pmuKey = params.get('pmuKey');
@@ -264,41 +346,37 @@
       }
 
       if (opParam || caseParam || pmuPayload) {
-        const opName = pmuPayload?.op || opParam || 'Operator';
-        const caseId = pmuPayload?.caseId || caseParam || '';
-        const shape = pmuPayload?.shape || params.get('shape') || '';
-        const dtype = pmuPayload?.dtype || params.get('dtype') || 'BF16';
-        const measuredUs = Number(pmuPayload?.measuredUs || params.get('us') || 0);
-        const kernel = pmuPayload?.kernel || params.get('kernel') || '';
-        const model = pmuPayload?.model || params.get('model') || '';
+        const rawInfo = {
+          opName: pmuPayload?.op || opParam || '',
+          caseId: pmuPayload?.caseId || caseParam || '',
+          shape: pmuPayload?.shape || params.get('shape') || '',
+          dtype: pmuPayload?.dtype || params.get('dtype') || 'BF16',
+          measuredUs: Number(pmuPayload?.measuredUs || params.get('us') || 0),
+          nativeUs: Number(pmuPayload?.nativeUs || params.get('nativeUs') || 0),
+          kernel: pmuPayload?.kernel || params.get('kernel') || '',
+          model: pmuPayload?.model || params.get('model') || '',
+          scene: pmuPayload?.scene || params.get('scene') || '',
+          phase: pmuPayload?.phase || params.get('phase') || '',
+          pmu: pmuPayload?.pmu || null
+        };
 
-        state.contextInfo = { opName, caseId, shape, dtype, measuredUs, kernel, model };
-        renderContextBanner(state.contextInfo);
-
-        if (/sparse.*mla/i.test(opName + ' ' + kernel) && !pmuPayload?.pmu) {
+        if (/sparse.*mla/i.test(rawInfo.opName + ' ' + rawInfo.kernel) && !rawInfo.pmu) {
           state.opId = 'sparse_mla_125';
           state.verA = 'main';
           state.verB = 'AG';
+          state.contextInfo = rawInfo;
+          renderContextBanner(rawInfo);
         } else {
-          const synth = AscendCMapper.synthesizeFromOperatorCase({
-            id: 'drill_' + (caseId || opName).replace(/[^a-zA-Z0-9_]/g, '_'),
-            op: opName,
-            caseId,
-            shape,
-            dtype,
-            measuredUs: measuredUs > 0 ? measuredUs : 18.5,
-            nativeUs: measuredUs > 0 ? measuredUs * 1.14 : 21.0,
-            kernel,
-            pmu: pmuPayload?.pmu || {},
-            blockNum: pmuPayload?.pmu?.blk || 28,
-            name: `[算子下钻 · PMU推演] ${opName} · ${caseId || shape || '实测'}`,
-            shortName: `[算子下钻] ${opName} · ${caseId || '实测'}`,
-            hardwareNote: `Ascend 950DT · 算子详情下钻 (${opName}${caseId ? ' · ' + caseId : ''}) · 可导入真实 Trace 替换`
-          });
+          const { synth, rsiHit, resolved } = buildDatasetFromDrilldown(rawInfo);
           DATASETS[synth.id] = synth;
           state.opId = synth.id;
           state.verA = synth.defaultBase;
           state.verB = synth.defaultCand;
+          state.contextInfo = Object.assign({}, rawInfo, resolved, {
+            rsiMatched: Boolean(rsiHit),
+            rsiRoundsCount: rsiHit ? rsiHit.rounds.length : 0
+          });
+          renderContextBanner(state.contextInfo);
         }
       } else if (params.get('dataset') && DATASETS[params.get('dataset')]) {
         state.opId = params.get('dataset');
@@ -315,22 +393,51 @@
       banner.hidden = false;
       const tEl = document.getElementById('ctxTitle');
       const mEl = document.getElementById('ctxMeta');
-      if (tEl) tEl.textContent = `${info.opName}${info.caseId ? ' · ' + info.caseId : ''}${info.model ? ' (' + info.model + ')' : ''}`;
-      if (mEl) mEl.textContent = [info.shape, info.dtype, info.measuredUs > 0 ? info.measuredUs.toFixed(3) + ' μs' : '', info.kernel].filter(Boolean).join(' · ');
+      const titleParts = [info.model, info.opName || info.scene, info.caseId].filter(Boolean);
+      if (tEl) tEl.textContent = titleParts.join(' · ') || '算子场景';
+      if (mEl) {
+        const metaParts = [
+          info.phase,
+          info.shape,
+          info.dtype,
+          info.nativeUs > 0 && info.measuredUs > 0 && info.rsiMatched
+            ? `Native ${info.nativeUs.toFixed(3)} → RSI ${info.measuredUs.toFixed(3)} μs (${info.gainPct >= 0 ? '+' : ''}${info.gainPct.toFixed(1)}%)`
+            : (info.measuredUs > 0 ? info.measuredUs.toFixed(3) + ' μs' : ''),
+          info.kernel
+        ].filter(Boolean);
+        mEl.textContent = metaParts.join(' · ');
+      }
     }
 
     function populateSelectors() {
       const opSel = document.getElementById('opSelect');
       if (opSel) {
         opSel.innerHTML = '';
+        const groupOrder = ['当前下钻 / 导入', 'Attention / MLA 实测', 'Linear · 多模型 RSI 实测', '参考示例场景'];
+        const buckets = new Map();
         for (const ds of Object.values(DATASETS)) {
-          const o = document.createElement('option');
-          o.value = ds.id;
-          o.textContent = ds.shortName || ds.name;
-          o.selected = ds.id === state.opId;
-          opSel.appendChild(o);
+          const g = ds.group || (BUILTIN_IDS.has(ds.id) ? '参考示例场景' : '当前下钻 / 导入');
+          if (!buckets.has(g)) buckets.set(g, []);
+          buckets.get(g).push(ds);
+        }
+        const sortedGroups = [...buckets.keys()].sort((a, b) => {
+          const ia = groupOrder.indexOf(a), ib = groupOrder.indexOf(b);
+          return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+        });
+        for (const gName of sortedGroups) {
+          const og = document.createElement('optgroup');
+          og.label = gName;
+          for (const ds of buckets.get(gName)) {
+            const o = document.createElement('option');
+            o.value = ds.id;
+            o.textContent = ds.shortName || ds.name;
+            o.selected = ds.id === state.opId;
+            og.appendChild(o);
+          }
+          opSel.appendChild(og);
         }
       }
+
       const ds = getDS();
       const hwSub = document.getElementById('hwSubtitle');
       if (hwSub) hwSub.textContent = ds.hardwareNote || 'Ascend 950DT · 1 AIC + 2 AIV';
@@ -355,6 +462,7 @@
     }
 
     function registerDataset(ds, activate, onUpdated) {
+      if (!ds.group) ds.group = '当前下钻 / 导入';
       DATASETS[ds.id] = ds;
       if (activate) {
         state.opId = ds.id;
@@ -394,6 +502,7 @@
               meta: { id: 'import_' + Date.now(), name: `[导入] ${file.name}`, shortName: `[导入] ${file.name}`, operator: file.name }
             });
           }
+          ds.group = '当前下钻 / 导入';
           registerDataset(ds, true, onLoaded);
           toast(`已通过统一 Pipeline IR 载入 ${file.name}`);
         } catch (err) {
@@ -403,77 +512,46 @@
       r.readAsText(file);
     }
 
-    async function loadPr3MatmulData(onLoaded) {
-      if (location.protocol === 'file:') return;
+    function updateRsiBadge() {
+      const badge = document.getElementById('rsiBadge');
+      if (!badge) return;
+      const linearCount = state.onboardRows.filter(r => r.source === 'linear-rsi').length;
+      const modelSet = new Set(state.onboardRows.filter(r => r.source === 'linear-rsi').map(r => r.model));
+      badge.className = 'pill good';
+      badge.textContent = `Linear RSI · ${modelSet.size} 模型 / ${linearCount} 实测场景`;
+    }
+
+    async function loadLinearRsiCatalog(onLoaded) {
+      updateRsiBadge();
+      if (location.protocol === 'file:') {
+        if (onLoaded) onLoaded();
+        return;
+      }
       try {
         const resp = await fetch('data/matmul-rsi-summary.json', { cache: 'no-cache' });
-        if (!resp.ok) return;
+        if (!resp.ok) {
+          if (onLoaded) onLoaded();
+          return;
+        }
         const data = await resp.json();
-        state.pr3Stats = data.stats;
-        const rows = [];
+        state.matmulSummary = data;
+        state.rsiStats = data.stats;
 
-        for (const m of (data.mappings || [])) {
-          if (m.mapping_status !== 'exact' || !m.operator) continue;
-          const s = m.shape;
-          rows.push({
-            source: 'rsi-matmul',
-            sourceLabel: 'PR #3 实测片段',
-            model: 'MatMulV3',
-            operator: m.source_scene || 'MatMulV3',
-            version: `10.01 (${m.source_phase})`,
-            shape: `M=${s.M}, K=${s.K}, N=${s.N} · ${m.local_shape_id}`,
-            dtype: s.dtype,
-            measuredUs: m.operator.current_us,
-            theoreticalUs: m.operator.native_us,
-            gainPct: m.operator.gain_pct,
-            achievementPct: null,
-            mfuPct: null,
-            mbuPct: null,
-            blockNum: 28,
-            kernel: `${m.kernel} · ${m.source_record_id} (E2E=${m.source_point_us.toFixed(2)}μs)`,
-            sourceRecordId: m.source_record_id,
-            localShapeId: m.local_shape_id
+        if (catalog) {
+          const mergedRsiRows = catalog.buildDrawerRows({
+            a5LinearData: window.A5_LINEAR_DATA || [],
+            a5LinearLabels: window.A5_LINEAR_LABELS || [],
+            matmulSummary: data
           });
+          state.onboardRows = state.onboardRows
+            .filter(r => r.source !== 'linear-rsi' && r.source !== 'rsi-rounds' && r.source !== 'rsi-matmul')
+            .concat(mergedRsiRows);
         }
-
-        for (const sc of (data.linear_scene_summary || [])) {
-          rows.push({
-            source: 'rsi-matmul',
-            sourceLabel: 'PR #3 场景映射',
-            model: 'MatMulV3',
-            operator: sc.scene,
-            version: sc.phases.join(' / '),
-            shape: `${sc.records} A5 records · ${sc.local_shapes} shapes`,
-            dtype: 'BF16',
-            measuredUs: null, theoreticalUs: null, achievementPct: null,
-            mfuPct: null, mbuPct: null, blockNum: null,
-            kernel: `Provenance · exact=${data.stats.exact}, ambiguous=${data.stats.ambiguous}`
-          });
-        }
-
-        for (const rd of (data.optimization_rounds || [])) {
-          rows.push({
-            source: 'rsi-matmul',
-            sourceLabel: 'PR #3 优化轮次',
-            model: 'MatMulV3 RSI',
-            operator: rd.layer,
-            version: `R${rd.round} · ${rd.version}`,
-            shape: rd.mechanism,
-            dtype: rd.decision,
-            measuredUs: null, theoreticalUs: null, achievementPct: null,
-            mfuPct: null, mbuPct: null, blockNum: 28,
-            kernel: `decision=${rd.decision} · layer=${rd.layer}`
-          });
-        }
-
-        state.onboardRows = state.onboardRows.filter(r => r.source !== 'rsi-matmul').concat(rows);
-        const badge = document.getElementById('rsiBadge');
-        if (badge) {
-          badge.className = 'pill good';
-          badge.textContent = `PR #3 MatMulV3 · ${data.stats.operator_measured} 实测 / ${data.stats.exact} exact`;
-        }
+        updateRsiBadge();
         if (onLoaded) onLoaded();
-      } catch (_) {}
+      } catch (_) {
+        if (onLoaded) onLoaded();
+      }
     }
 
     return {
@@ -493,9 +571,11 @@
       registerDataset,
       importRawFile,
       applyIncomingContext,
+      buildDatasetFromDrilldown,
       saveCrossPageHandoff,
       navigateToPeer,
-      loadPr3MatmulData
+      loadLinearRsiCatalog,
+      loadPr3MatmulData: loadLinearRsiCatalog
     };
   }
 

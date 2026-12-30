@@ -47,14 +47,14 @@
     { id: 3,  subcore: 'AIC',  short: 'FixP→GM',   full: 'AIC · FixPipe → GM',     pipe: 'FIXP_GM',    category: 'transfer_gm',     color: '#e11d48', pathId: 'path_fixp_to_gm' },
     { id: 4,  subcore: 'AIC',  short: 'FixP→UB',   full: 'AIC · FixPipe → UB/L1',  pipe: 'FIXP_UB',    category: 'transfer_onchip', color: '#991b1b', pathId: 'path_fixp_to_aiv1_ub' },
     { id: 5,  subcore: 'AIC',  short: 'Scalar',    full: 'AIC · Scalar / Sync',    pipe: 'SCALAR',     category: 'control',         color: '#64748b', pathId: 'path_ssbuf_aic' },
-    { id: 6,  subcore: 'AIV1', short: 'MTE2',      full: 'AIV1 · MTE2 (GM→UB)',    pipe: 'MTE2',       category: 'transfer_gm',     color: '#3b82f6', pathId: 'path_gm_to_aiv1_ub' },
-    { id: 7,  subcore: 'AIV1', short: 'Vector',    full: 'AIV1 · Vector / SFU',    pipe: 'VECTOR',     category: 'compute_vector',  color: '#4f46e5', pathId: 'path_aiv1_vec' },
-    { id: 8,  subcore: 'AIV1', short: 'MTE3',      full: 'AIV1 · MTE3 (UB→GM)',    pipe: 'MTE3',       category: 'transfer_gm',     color: '#1d4ed8', pathId: 'path_aiv1_ub_to_gm' },
-    { id: 9,  subcore: 'AIV1', short: 'Scalar',    full: 'AIV1 · Scalar / Sync',   pipe: 'SCALAR',     category: 'control',         color: '#64748b', pathId: 'path_ssbuf_aiv1' },
-    { id: 10, subcore: 'AIV2', short: 'MTE2',      full: 'AIV2 · MTE2 (GM→UB)',    pipe: 'MTE2',       category: 'transfer_gm',     color: '#3b82f6', pathId: 'path_gm_to_aiv2_ub' },
-    { id: 11, subcore: 'AIV2', short: 'Vector',    full: 'AIV2 · Vector / SFU',    pipe: 'VECTOR',     category: 'compute_vector',  color: '#7c3aed', pathId: 'path_aiv2_vec' },
-    { id: 12, subcore: 'AIV2', short: 'MTE3',      full: 'AIV2 · MTE3 (UB→GM)',    pipe: 'MTE3',       category: 'transfer_gm',     color: '#1d4ed8', pathId: 'path_aiv2_ub_to_gm' },
-    { id: 13, subcore: 'AIV2', short: 'Scalar',    full: 'AIV2 · Scalar / Sync',   pipe: 'SCALAR',     category: 'control',         color: '#64748b', pathId: 'path_ssbuf_aiv2' }
+    { id: 6,  subcore: 'AIV1', short: 'MTE2',      full: 'AIV0 · MTE2 (GM→UB0)',   pipe: 'MTE2',       category: 'transfer_gm',     color: '#3b82f6', pathId: 'path_gm_to_aiv1_ub' },
+    { id: 7,  subcore: 'AIV1', short: 'Vector',    full: 'AIV0 · Vector / SFU',    pipe: 'VECTOR',     category: 'compute_vector',  color: '#4f46e5', pathId: 'path_aiv1_vec' },
+    { id: 8,  subcore: 'AIV1', short: 'MTE3',      full: 'AIV0 · MTE3 (UB0→GM)',   pipe: 'MTE3',       category: 'transfer_gm',     color: '#1d4ed8', pathId: 'path_aiv1_ub_to_gm' },
+    { id: 9,  subcore: 'AIV1', short: 'Scalar',    full: 'AIV0 · Scalar / Sync',   pipe: 'SCALAR',     category: 'control',         color: '#64748b', pathId: 'path_ssbuf_aiv1' },
+    { id: 10, subcore: 'AIV2', short: 'MTE2',      full: 'AIV1 · MTE2 (GM→UB1)',   pipe: 'MTE2',       category: 'transfer_gm',     color: '#3b82f6', pathId: 'path_gm_to_aiv2_ub' },
+    { id: 11, subcore: 'AIV2', short: 'Vector',    full: 'AIV1 · Vector / SFU',    pipe: 'VECTOR',     category: 'compute_vector',  color: '#7c3aed', pathId: 'path_aiv2_vec' },
+    { id: 12, subcore: 'AIV2', short: 'MTE3',      full: 'AIV1 · MTE3 (UB1→GM)',   pipe: 'MTE3',       category: 'transfer_gm',     color: '#1d4ed8', pathId: 'path_aiv2_ub_to_gm' },
+    { id: 13, subcore: 'AIV2', short: 'Scalar',    full: 'AIV1 · Scalar / Sync',   pipe: 'SCALAR',     category: 'control',         color: '#64748b', pathId: 'path_ssbuf_aiv2' }
   ];
 
   /**
@@ -112,11 +112,10 @@
      * Sandwich topology (AIV1 top / AIC center / AIV2 bottom) with GM Tile Panel <-> L2 <-> Core fabric.
      */
     paths: [
-      // Layer 1: GM <-> L2 <-> Core I/O (strict Ascend A5 hardware datapaths)
+      // Layer 1: GM <-> L2 <-> Core I/O (strict Ascend A5 hardware datapaths — NOTE: AIC has NO L1->GM MTE3; AIC writes back via FixP->L2)
       { id: 'path_gm_to_l2',       layer: 'gm_io', pipe: 'MTE2',    label: '',          from: 'OUT',       to: 'L2',       color: '#2563eb', points: [[150, 360], [204, 360]] },
       { id: 'path_l2_to_gm',       layer: 'gm_io', pipe: 'MTE3',    label: '',          from: 'L2',        to: 'OUT',      color: '#1d4ed8', points: [[204, 416], [150, 416]] },
       { id: 'path_gm_to_l1',       layer: 'gm_io', pipe: 'MTE2',    label: 'MTE2',      from: 'L2',        to: 'AIC.L1',   color: '#2563eb', points: [[234, 340], [372, 340]] },
-      { id: 'path_l1_to_gm',       layer: 'gm_io', pipe: 'MTE3',    label: 'MTE3',      from: 'AIC.L1',    to: 'L2',       color: '#1d4ed8', points: [[372, 382], [234, 382]] },
       { id: 'path_gm_to_l0b',      layer: 'gm_io', pipe: 'MTE2',    label: 'MTE2',      from: 'L2',        to: 'AIC.L0B',  color: '#3b82f6', points: [[234, 384], [342, 384], [342, 240], [580, 240], [580, 368], [594, 368]], dashed: true, hideIdle: true },
       { id: 'path_fixp_to_gm',     layer: 'gm_io', pipe: 'FIXP_GM', label: 'FixP→L2',   from: 'AIC.FixP',  to: 'L2',       color: '#e11d48', points: [[736, 496], [522, 496], [522, 548], [234, 548]] },
       { id: 'path_gm_to_aiv1_ub',  layer: 'gm_io', pipe: 'MTE2',    label: 'MTE2',      from: 'L2',        to: 'AIV1.UB',  color: '#2563eb', points: [[234, 80], [372, 80]] },
@@ -172,12 +171,12 @@
    * ensure ZERO line-over-box crossings and ZERO label collisions.
    */
   const SIMPLIFIED_DATAFLOW = {
-    width: 540,
+    width: 554,
     height: 590,
     subcores: [
       { id: 'AIC',  label: 'AIC · Matrix Cube Core', rect: [118, 12, 382, 212], accent: '#1a73e8' },
-      { id: 'AIV1', label: 'AIV1 · Vector Core 1',   rect: [118, 276, 382, 146], accent: '#4f46e5' },
-      { id: 'AIV2', label: 'AIV2 · Vector Core 2',   rect: [118, 434, 382, 146], accent: '#7c3aed' }
+      { id: 'AIV1', label: 'AIV0 · Vector Core 0',   rect: [118, 276, 382, 146], accent: '#4f46e5' },
+      { id: 'AIV2', label: 'AIV1 · Vector Core 1',   rect: [118, 434, 382, 146], accent: '#7c3aed' }
     ],
     nodes: [
       // External GM + Cross-Core Sync
@@ -194,55 +193,141 @@
       { id: 'AIC_SCA',  label: 'SCALAR',   sub: 'AIC Ctrl',   kind: 'scalar',  rect: [130, 164, 68, 46], lanes: [5] },
       { id: 'FIXP',     label: 'FixP',     sub: 'FixPipe 后处理 & 路由', kind: 'fixp', rect: [226, 164, 262, 46], lanes: [3, 4] },
 
-      // AIV1 Separated Modules
-      { id: 'V1_SCA',   label: 'SCALAR',   sub: 'V1 Ctrl',    kind: 'scalar',  rect: [130, 306, 62, 48], lanes: [9] },
+      // AIV0 Separated Modules (internal id AIV1/V1_* kept for IR/test compatibility)
+      { id: 'V1_SCA',   label: 'SCALAR',   sub: 'V0 Ctrl',    kind: 'scalar',  rect: [130, 306, 62, 48], lanes: [9] },
       { id: 'V1_VEC',   label: 'VECTOR',   sub: 'SIMD 256B',  kind: 'vector',  rect: [216, 306, 156, 26],lanes: [7] },
       { id: 'V1_REG',   label: 'Register', sub: '32×VR',      kind: 'buffer',  rect: [238, 338, 112, 18],lanes: [7] },
       { id: 'V1_SFU',   label: 'SFU',      sub: 'Exp/Rsqrt',  kind: 'vector',  rect: [388, 306, 100, 48],lanes: [7] },
-      { id: 'V1_UB',    label: 'UB1',      sub: 'AIV1 Unified Buffer · 256 KB', kind: 'buffer', rect: [130, 372, 358, 38], lanes: [4, 6, 7, 8] },
+      { id: 'V1_UB',    label: 'UB0',      sub: 'AIV0 Unified Buffer · 256 KB', kind: 'buffer', rect: [130, 372, 358, 38], lanes: [4, 6, 7, 8] },
 
-      // AIV2 Separated Modules
-      { id: 'V2_SCA',   label: 'SCALAR',   sub: 'V2 Ctrl',    kind: 'scalar',  rect: [130, 464, 62, 48], lanes: [13] },
+      // AIV1 Separated Modules (internal id AIV2/V2_* kept for IR/test compatibility)
+      { id: 'V2_SCA',   label: 'SCALAR',   sub: 'V1 Ctrl',    kind: 'scalar',  rect: [130, 464, 62, 48], lanes: [13] },
       { id: 'V2_VEC',   label: 'VECTOR',   sub: 'SIMD 256B',  kind: 'vector',  rect: [216, 464, 156, 26],lanes: [11] },
       { id: 'V2_REG',   label: 'Register', sub: '32×VR',      kind: 'buffer',  rect: [238, 496, 112, 18],lanes: [11] },
       { id: 'V2_SFU',   label: 'SFU',      sub: 'Exp/Rsqrt',  kind: 'vector',  rect: [388, 464, 100, 48],lanes: [11] },
-      { id: 'V2_UB',    label: 'UB2',      sub: 'AIV2 Unified Buffer · 256 KB', kind: 'buffer', rect: [130, 530, 358, 38], lanes: [4, 10, 11, 12] }
+      { id: 'V2_UB',    label: 'UB1',      sub: 'AIV1 Unified Buffer · 256 KB', kind: 'buffer', rect: [130, 530, 358, 38], lanes: [4, 10, 11, 12] }
     ],
     edges: [
-      // GM <-> AIC
-      { id: 'e_mte2_aic', label: 'MTE2',    labelPos: [88, 62],  group: 'gm',      lanes: [0],   color: '#1a73e8', points: [[56, 74], [130, 74]] },
-      { id: 'e_fixp_gm',  label: 'FixP→GM', labelPos: [164, 236],group: 'gm',      lanes: [3],   color: '#d93025', points: [[262, 210], [262, 236], [56, 236]] },
-      // AIC Internal
-      { id: 'e_mte1_a',   label: 'MTE1',    labelPos: [212, 40], group: 'onchip',  lanes: [1],   color: '#007b83', points: [[198, 57], [226, 57]] },
-      { id: 'e_mte1_b',   label: '',                             group: 'onchip',  lanes: [1],   color: '#007b83', points: [[198, 90], [226, 90]] },
-      { id: 'e_l0a_cube', label: '',                             group: 'compute', lanes: [2],   color: '#1e8e3e', points: [[284, 57], [310, 57]] },
-      { id: 'e_l0b_cube', label: '',                             group: 'compute', lanes: [2],   color: '#1e8e3e', points: [[284, 90], [310, 90]] },
-      { id: 'e_cube_l0c', label: '',                             group: 'compute', lanes: [2],   color: '#1e8e3e', points: [[404, 90], [428, 90]] },
-      { id: 'e_l0c_fp',   label: '',                             group: 'onchip',  lanes: [3, 4],color: '#d93025', points: [[458, 136], [458, 164]] },
-      // Dedicated Inner Corridor (x=204) UB1/UB2 <-> L1 (never crosses any box!)
-      { id: 'e_ub1_l1',   label: 'UB↔L1',   labelPos: [212, 254],group: 'fusion',  lanes: [4, 8], color: '#c5221f', points: [[198, 122], [204, 122], [204, 372]], bidirectional: true },
-      { id: 'e_ub2_l1',   label: '',                             group: 'fusion',  lanes: [4, 12],color: '#c5221f', points: [[204, 410], [204, 530]], bidirectional: true },
-      // Dedicated Far-Right Corridor (x=514 / x=526) FixP -> UB1 / UB2 (completely outside AIV boxes!)
-      { id: 'e_fp_ub1',   label: 'FixP→UB', labelPos: [504, 252],group: 'fusion',  lanes: [4],   color: '#b91c1c', points: [[488, 182], [514, 182], [514, 391], [488, 391]] },
-      { id: 'e_fp_ub2',   label: '',                             group: 'fusion',  lanes: [4],   color: '#b91c1c', points: [[488, 194], [526, 194], [526, 549], [488, 549]] },
-      // GM <-> AIV1 & AIV1 Internal
-      { id: 'e_mte2_v1',  label: 'MTE2',    labelPos: [98, 372], group: 'gm',      lanes: [6],   color: '#1a73e8', points: [[56, 384], [130, 384]] },
-      { id: 'e_mte3_v1',  label: 'MTE3',    labelPos: [98, 413], group: 'gm',      lanes: [8],   color: '#174ea6', points: [[130, 400], [56, 400]] },
-      { id: 'e_vec_v1',   label: '',                             group: 'compute', lanes: [7],   color: '#4f46e5', points: [[294, 372], [294, 356]], bidirectional: true },
-      { id: 'e_vreg_v1',  label: '',                             group: 'compute', lanes: [7],   color: '#4f46e5', points: [[294, 338], [294, 332]], bidirectional: true },
-      { id: 'e_sfu_v1',   label: '',                             group: 'compute', lanes: [7],   color: '#6d28d9', points: [[438, 372], [438, 354]], bidirectional: true },
-      // GM <-> AIV2 & AIV2 Internal
-      { id: 'e_mte2_v2',  label: 'MTE2',    labelPos: [98, 530], group: 'gm',      lanes: [10],  color: '#1a73e8', points: [[56, 542], [130, 542]] },
-      { id: 'e_mte3_v2',  label: 'MTE3',    labelPos: [98, 571], group: 'gm',      lanes: [12],  color: '#174ea6', points: [[130, 558], [56, 558]] },
-      { id: 'e_vec_v2',   label: '',                             group: 'compute', lanes: [11],  color: '#7c3aed', points: [[294, 530], [294, 514]], bidirectional: true },
-      { id: 'e_vreg_v2',  label: '',                             group: 'compute', lanes: [11],  color: '#7c3aed', points: [[294, 496], [294, 490]], bidirectional: true },
-      { id: 'e_sfu_v2',   label: '',                             group: 'compute', lanes: [11],  color: '#9333ea', points: [[438, 530], [438, 512]], bidirectional: true },
-      // SSBuf Sync Bus (clean spine at x=85, taps cleanly into SCALAR boxes)
-      { id: 'e_ss_aic',   label: '',                             group: 'sync',    lanes: [5],   color: '#b91c1c', points: [[85, 248], [85, 187], [130, 187]], bidirectional: true },
-      { id: 'e_ss_v1',    label: '',                             group: 'sync',    lanes: [9],   color: '#b91c1c', points: [[85, 274], [85, 330], [130, 330]], bidirectional: true },
-      { id: 'e_ss_v2',    label: '',                             group: 'sync',    lanes: [13],  color: '#b91c1c', points: [[74, 274], [74, 488], [130, 488]], bidirectional: true }
+      // GM <-> AIC (MTE2 load to L1, FixP writeback to GM, Scalar bidirectional S; NO AIC L1->GM MTE3!)
+      { id: 'e_mte2_aic', label: 'MTE2',    labelPos: [88, 62],  group: 'gm',      from: 'GM',      to: 'L1',      lanes: [0],   color: '#1a73e8', points: [[56, 74], [130, 74]] },
+      { id: 'e_fixp_gm',  label: 'FixP→GM', labelPos: [152, 234],group: 'gm',      from: 'FIXP',    to: 'GM',      lanes: [3],   color: '#d93025', points: [[262, 210], [262, 234], [56, 234]] },
+      { id: 'e_gm_sca',   label: '',                             group: 'sync',    from: 'GM',      to: 'AIC_SCA', lanes: [5],   color: '#64748b', points: [[56, 174], [130, 174]], bidirectional: true },
+      // AIC Internal (L1 -> L0A/L0B/BTFP -> CUBE -> L0C -> FixP -> L1, plus FP Buf -> FixP)
+      { id: 'e_mte1_a',   label: 'MTE1',    labelPos: [212, 40], group: 'onchip',  from: 'L1',      to: 'L0A',     lanes: [1],   color: '#007b83', points: [[198, 57], [226, 57]] },
+      { id: 'e_mte1_b',   label: '',                             group: 'onchip',  from: 'L1',      to: 'L0B',     lanes: [1],   color: '#007b83', points: [[198, 90], [226, 90]] },
+      { id: 'e_mte1_btfp',label: '',                             group: 'onchip',  from: 'L1',      to: 'BTFP',    lanes: [1, 3, 4], color: '#007b83', points: [[198, 123], [226, 123]] },
+      { id: 'e_l0a_cube', label: '',                             group: 'compute', from: 'L0A',     to: 'CUBE',    lanes: [2],   color: '#1e8e3e', points: [[284, 57], [310, 57]] },
+      { id: 'e_l0b_cube', label: '',                             group: 'compute', from: 'L0B',     to: 'CUBE',    lanes: [2],   color: '#1e8e3e', points: [[284, 90], [310, 90]] },
+      { id: 'e_btfp_cube',label: '',                             group: 'compute', from: 'BTFP',    to: 'CUBE',    lanes: [2],   color: '#1e8e3e', points: [[284, 120], [310, 120]] },
+      { id: 'e_btfp_fp',  label: '',                             group: 'onchip',  from: 'BTFP',    to: 'FIXP',    lanes: [3, 4],color: '#d97706', points: [[255, 136], [255, 164]] },
+      { id: 'e_cube_l0c', label: '',                             group: 'compute', from: 'CUBE',    to: 'L0C',     lanes: [2],   color: '#1e8e3e', points: [[404, 90], [428, 90]] },
+      { id: 'e_l0c_fp',   label: '',                             group: 'onchip',  from: 'L0C',     to: 'FIXP',    lanes: [3, 4],color: '#d93025', points: [[458, 136], [458, 164]] },
+      { id: 'e_fp_l1',    label: '',                             group: 'onchip',  from: 'FIXP',    to: 'L1',      lanes: [4],   color: '#be123c', points: [[236, 164], [236, 156], [156, 156], [156, 136]] },
+      // Independent UB0 <-> L1 (inner x=204) and UB1 <-> L1 (corridor y=264 -> right x=512); NO direct UB0 <-> UB1 path
+      { id: 'e_ub1_l1',   label: 'UB0↔L1',  labelPos: [178, 254],group: 'fusion',  from: 'L1',      to: 'V1_UB',   lanes: [4, 8], color: '#c5221f', points: [[184, 136], [184, 149], [204, 149], [204, 372]], bidirectional: true },
+      { id: 'e_ub2_l1',   label: 'UB1↔L1',  labelPos: [362, 264],group: 'fusion',  from: 'L1',      to: 'V2_UB',   lanes: [4, 12],color: '#c5221f', points: [[193, 136], [193, 143], [213, 143], [213, 264], [512, 264], [512, 540], [488, 540]], bidirectional: true },
+      // Dedicated Far-Right Corridor (x=526 / x=540) FixP -> UB0 / UB1 (completely outside AIV boxes!)
+      { id: 'e_fp_ub1',   label: 'FixP→UB', labelPos: [524, 240],group: 'fusion',  from: 'FIXP',    to: 'V1_UB',   lanes: [4],   color: '#b91c1c', points: [[488, 182], [526, 182], [526, 391], [488, 391]] },
+      { id: 'e_fp_ub2',   label: '',                             group: 'fusion',  from: 'FIXP',    to: 'V2_UB',   lanes: [4],   color: '#b91c1c', points: [[488, 194], [540, 194], [540, 558], [488, 558]] },
+      // GM <-> AIV0 & AIV0 Internal (UB0 <-> Register <-> VECTOR, UB0 <-> SFU, SCALAR <-> UB0)
+      { id: 'e_mte2_v1',  label: 'MTE2',    labelPos: [98, 372], group: 'gm',      from: 'GM',      to: 'V1_UB',   lanes: [6],   color: '#1a73e8', points: [[56, 384], [130, 384]] },
+      { id: 'e_mte3_v1',  label: 'MTE3',    labelPos: [98, 413], group: 'gm',      from: 'V1_UB',   to: 'GM',      lanes: [8],   color: '#174ea6', points: [[130, 400], [56, 400]] },
+      { id: 'e_v1_sca_ub',label: '',                             group: 'sync',    from: 'V1_SCA',  to: 'V1_UB',   lanes: [9],   color: '#64748b', points: [[161, 354], [161, 372]], bidirectional: true },
+      { id: 'e_vec_v1',   label: '',                             group: 'compute', from: 'V1_UB',   to: 'V1_REG',  lanes: [7],   color: '#4f46e5', points: [[294, 372], [294, 356]], bidirectional: true },
+      { id: 'e_vreg_v1',  label: '',                             group: 'compute', from: 'V1_REG',  to: 'V1_VEC',  lanes: [7],   color: '#4f46e5', points: [[294, 338], [294, 332]], bidirectional: true },
+      { id: 'e_sfu_v1',   label: '',                             group: 'compute', from: 'V1_UB',   to: 'V1_SFU',  lanes: [7],   color: '#6d28d9', points: [[438, 372], [438, 354]], bidirectional: true },
+      // GM <-> AIV1 & AIV1 Internal (UB1 <-> Register <-> VECTOR, UB1 <-> SFU, SCALAR <-> UB1)
+      { id: 'e_mte2_v2',  label: 'MTE2',    labelPos: [98, 530], group: 'gm',      from: 'GM',      to: 'V2_UB',   lanes: [10],  color: '#1a73e8', points: [[56, 542], [130, 542]] },
+      { id: 'e_mte3_v2',  label: 'MTE3',    labelPos: [98, 571], group: 'gm',      from: 'V2_UB',   to: 'GM',      lanes: [12],  color: '#174ea6', points: [[130, 558], [56, 558]] },
+      { id: 'e_v2_sca_ub',label: '',                             group: 'sync',    from: 'V2_SCA',  to: 'V2_UB',   lanes: [13],  color: '#64748b', points: [[161, 512], [161, 530]], bidirectional: true },
+      { id: 'e_vec_v2',   label: '',                             group: 'compute', from: 'V2_UB',   to: 'V2_REG',  lanes: [11],  color: '#7c3aed', points: [[294, 530], [294, 514]], bidirectional: true },
+      { id: 'e_vreg_v2',  label: '',                             group: 'compute', from: 'V2_REG',  to: 'V2_VEC',  lanes: [11],  color: '#7c3aed', points: [[294, 496], [294, 490]], bidirectional: true },
+      { id: 'e_sfu_v2',   label: '',                             group: 'compute', from: 'V2_UB',   to: 'V2_SFU',  lanes: [11],  color: '#9333ea', points: [[438, 530], [438, 512]], bidirectional: true },
+      // SSBuf Sync Bus (ONLY connects the 3 SCALAR units; never touches GM/L1/UB)
+      { id: 'e_ss_aic',   label: '',                             group: 'sync',    from: 'SSBUF',   to: 'AIC_SCA', lanes: [5],   color: '#b91c1c', points: [[85, 248], [85, 187], [130, 187]], bidirectional: true },
+      { id: 'e_ss_v1',    label: '',                             group: 'sync',    from: 'SSBUF',   to: 'V1_SCA',  lanes: [9],   color: '#b91c1c', points: [[85, 274], [85, 330], [130, 330]], bidirectional: true },
+      { id: 'e_ss_v2',    label: '',                             group: 'sync',    from: 'SSBUF',   to: 'V2_SCA',  lanes: [13],  color: '#b91c1c', points: [[74, 274], [74, 488], [130, 488]], bidirectional: true }
     ]
   };
+
+  function fmtSubcore(sc) {
+    if (sc === 'AIV1') return 'AIV0';
+    if (sc === 'AIV2') return 'AIV1';
+    return sc || '';
+  }
+
+  /**
+   * Hardware Topology Integrity Validator.
+   * Verifies both Core Microarchitecture (ASCEND_AIC_2AIV_V2) and Pipeline Dataflow (SIMPLIFIED_DATAFLOW)
+   * strictly obey Ascend A5 / 950DT hardware connectivity rules.
+   */
+  function validateTopology(profile) {
+    const p = profile || ASCEND_AIC_2AIV_V2;
+    const errors = [];
+    const unitIds = new Set(p.units.map(u => u.id));
+    const hasPath = (from, to, bidirOk) => p.paths.some(e =>
+      (e.from === from && e.to === to) || (bidirOk && e.bidirectional && e.from === to && e.to === from)
+    );
+
+    // 1. Endpoint validity & forbidden connections on Core profile
+    for (const e of p.paths) {
+      if (!unitIds.has(e.from)) errors.push(`Core path ${e.id}: unknown from=${e.from}`);
+      if (!unitIds.has(e.to)) errors.push(`Core path ${e.id}: unknown to=${e.to}`);
+      const pair = [e.from, e.to];
+      if ((pair.includes('AIV1.UB') && pair.includes('AIV2.UB'))) {
+        errors.push(`Forbidden direct UB0<->UB1 path: ${e.id}`);
+      }
+      if (e.from === 'AIC.L1' && (e.to === 'L2' || e.to === 'OUT')) {
+        errors.push(`Forbidden AIC L1->GM/L2 MTE3 path: ${e.id}`);
+      }
+      if (pair.includes('SSBuf') && !pair.some(x => x.endsWith('.SCALAR'))) {
+        errors.push(`SSBuf may only connect to SCALAR units: ${e.id}`);
+      }
+      if ((pair.includes('AIV1.SCALAR') || pair.includes('AIV2.SCALAR')) && (pair.includes('L2') || pair.includes('OUT'))) {
+        errors.push(`Forbidden AIV SCALAR<->GM/L2 direct path: ${e.id}`);
+      }
+    }
+
+    // 2. Required Ascend A5 hardware connections on Core profile
+    const requiredCore = [
+      ['L2', 'AIC.L1', false], ['L2', 'AIC.L0B', false], ['AIC.FixP', 'L2', false],
+      ['AIC.L1', 'AIC.L0A', false], ['AIC.L1', 'AIC.L0B', false], ['AIC.L1', 'AIC.BT', false], ['AIC.L1', 'AIC.FP', false],
+      ['AIC.L0A', 'AIC.CUBE', false], ['AIC.L0B', 'AIC.CUBE', false], ['AIC.BT', 'AIC.CUBE', false],
+      ['AIC.CUBE', 'AIC.L0C', false], ['AIC.L0C', 'AIC.FixP', false], ['AIC.FP', 'AIC.FixP', false], ['AIC.FixP', 'AIC.L1', false],
+      ['AIV1.UB', 'AIC.L1', true], ['AIC.L1', 'AIV1.UB', true], ['AIV2.UB', 'AIC.L1', true], ['AIC.L1', 'AIV2.UB', true],
+      ['AIC.FixP', 'AIV1.UB', false], ['AIC.FixP', 'AIV2.UB', false],
+      ['L2', 'AIV1.UB', false], ['AIV1.UB', 'L2', false], ['L2', 'AIV2.UB', false], ['AIV2.UB', 'L2', false],
+      ['SSBuf', 'AIC.SCALAR', true], ['SSBuf', 'AIV1.SCALAR', true], ['SSBuf', 'AIV2.SCALAR', true],
+      ['L2', 'AIC.SCALAR', true], ['AIV1.SCALAR', 'AIV1.UB', true], ['AIV2.SCALAR', 'AIV2.UB', true]
+    ];
+    for (const [f, t, bi] of requiredCore) {
+      if (!hasPath(f, t, bi)) errors.push(`Missing required Core path: ${f} -> ${t}`);
+    }
+
+    // 3. Validate SIMPLIFIED_DATAFLOW (Pipeline left diagram)
+    const simNodeIds = new Set(SIMPLIFIED_DATAFLOW.nodes.map(n => n.id));
+    const simDegree = new Map([...simNodeIds].map(id => [id, 0]));
+    for (const e of SIMPLIFIED_DATAFLOW.edges) {
+      if (!simNodeIds.has(e.from)) errors.push(`Pipeline edge ${e.id}: unknown from=${e.from}`);
+      if (!simNodeIds.has(e.to)) errors.push(`Pipeline edge ${e.id}: unknown to=${e.to}`);
+      simDegree.set(e.from, (simDegree.get(e.from) || 0) + 1);
+      simDegree.set(e.to, (simDegree.get(e.to) || 0) + 1);
+      const pair = [e.from, e.to];
+      if (pair.includes('V1_UB') && pair.includes('V2_UB')) {
+        errors.push(`Pipeline forbidden direct UB0<->UB1 edge: ${e.id}`);
+      }
+      if (e.from === 'L1' && e.to === 'GM') {
+        errors.push(`Pipeline forbidden AIC L1->GM edge: ${e.id}`);
+      }
+      if (pair.includes('SSBUF') && !pair.some(x => x.endsWith('_SCA'))) {
+        errors.push(`Pipeline SSBuf may only connect to SCALAR: ${e.id}`);
+      }
+    }
+    for (const [nid, deg] of simDegree.entries()) {
+      if (deg === 0) errors.push(`Pipeline orphan node with 0 edges: ${nid}`);
+    }
+    return { ok: errors.length === 0, errors };
+  }
 
   const registry = new Map();
   registry.set(ASCEND_AIC_2AIV_V2.id, ASCEND_AIC_2AIV_V2);
@@ -252,6 +337,8 @@
     CANONICAL_LANES,
     SIMPLIFIED_DATAFLOW,
     DEFAULT_ARCH_ID: ASCEND_AIC_2AIV_V2.id,
+    fmtSubcore,
+    validateTopology,
     register(profile) {
       if (!profile || !profile.id) throw new Error('Arch profile requires an id');
       registry.set(profile.id, profile);

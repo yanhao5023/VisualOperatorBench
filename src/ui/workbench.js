@@ -666,6 +666,7 @@ function buildHardwareWorkbenchHref(r,view='pipeline'){
  const ob=r?extractOnboardFields(r):{shape:'',kernel:'',pmu:null}
  const model=r?((r.p.a5&&!A5.active()&&$('model').value)||r.c.model_name||''):($('model')?.value||'')
  const dtype=r?.c?.dtype||$('dtype')?.value||'BF16'
+ const phase=r?(r.c.phase||PhaseBands.describe(r.c,r.p)||''):''
  const caseId=r?.cid||r?.p?.a5?.id||''
  const measuredUs=r&&Number.isFinite(r.time_us)?r.time_us:null
  const params=new URLSearchParams()
@@ -673,6 +674,7 @@ function buildHardwareWorkbenchHref(r,view='pipeline'){
  if(caseId)params.set('case',caseId)
  if(ob.shape)params.set('shape',ob.shape)
  if(dtype)params.set('dtype',dtype)
+ if(phase&&phase!=='—')params.set('phase',phase)
  if(measuredUs!=null)params.set('us',measuredUs.toFixed(4))
  if(ob.kernel&&ob.kernel!=='—')params.set('kernel',ob.kernel)
  if(model&&model!=='—')params.set('model',model)
@@ -681,7 +683,7 @@ function buildHardwareWorkbenchHref(r,view='pipeline'){
  try{
   const key='vob_hw_ctx_'+Date.now()+'_'+Math.random().toString(36).slice(2,6)
   sessionStorage.setItem(key,JSON.stringify({
-   op:opTitle,caseId,shape:ob.shape,dtype,measuredUs,kernel:ob.kernel==='—'?'':ob.kernel,
+   op:opTitle,caseId,shape:ob.shape,dtype,phase:phase==='—'?'':phase,measuredUs,kernel:ob.kernel==='—'?'':ob.kernel,
    model:model==='—'?'':model,pmu:ob.pmu||null,sourceNote:'VisualOperatorBench 算子详情下钻'
   }))
   params.set('pmuKey',key)

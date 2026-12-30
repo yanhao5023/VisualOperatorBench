@@ -360,7 +360,7 @@
         MTE:    { title: 'MTE 单元', sub: 'Cacheline / L2' },
         SCALAR: { title: 'SCALAR 单元', sub: '标量运算 / 发射' },
         CUBE:   { title: 'CUBE 单元', sub: 'AIC / L1 水位' },
-        VECTOR: { title: 'VECTOR 单元', sub: 'AIV1 / AIV2' }
+        VECTOR: { title: 'VECTOR 单元', sub: 'AIV0 / AIV1' }
       };
 
       const triggerAlertAction = (a) => {
@@ -806,8 +806,8 @@
           deltaEl.innerHTML = `
             <span>Core #${host.state.selectedCore} A→B 耗时 ${fmtD(dTime, 'μs', true)}</span>
             <span>Cube ${fmtD(dCube, '%', false)}</span>
-            <span>AIV1 ${fmtD(dV1, '%', false)}</span>
-            <span>AIV2 ${fmtD(dV2, '%', false)}</span>
+            <span>AIV0 ${fmtD(dV1, '%', false)}</span>
+            <span>AIV1 ${fmtD(dV2, '%', false)}</span>
           `;
         } else {
           deltaEl.hidden = true;
@@ -837,7 +837,7 @@
               <span>单核周期 <b>${fmtCycles(pVer.selectedCoreCycles)} cyc</b></span>
               <span>轨迹跨度 <b>${pVer.traceSpanUs.toFixed(2)} μs</b></span>
               <span>Cube <b>${an.laneUtilPct[2].toFixed(1)}%</b></span>
-              <span>AIV1 / AIV2 <b>${an.laneUtilPct[7].toFixed(1)}% / ${an.laneUtilPct[11].toFixed(1)}%</b></span>
+              <span>AIV0 / AIV1 <b>${an.laneUtilPct[7].toFixed(1)}% / ${an.laneUtilPct[11].toFixed(1)}%</b></span>
               <span>掩盖率 <b>${an.bound.overlapRatioPct.toFixed(0)}%</b></span>
             `;
         }

@@ -141,7 +141,7 @@
         </div>
         <div class="pipe-simple-foot">
           <div id="pipeSimpleChips" class="live-chip-row"></div>
-          <span class="hint-line">已拆分 AIC / AIV1 / AIV2 及 FixP→UB / UB↔L1 / SSBuf · 点击任意单元聚焦右侧泳道</span>
+          <span class="hint-line">已拆分 AIC / AIV0 / AIV1 及 FixP→UB / UB↔L1 / SSBuf · 点击任意单元聚焦右侧泳道</span>
         </div>
       </div>
     </aside>
@@ -353,17 +353,17 @@
 
 <div class="tooltip" id="tooltip"></div>
 
-<section class="drawer" id="drawer" aria-label="上板实测与 PR #3 数据汇总">
+<section class="drawer" id="drawer" aria-label="算子场景实测与 RSI 迭代证据库">
   <div class="drawer-handle" id="drawerHandle">
     <div class="drawer-pill"></div>
-    <h3>实测数据与 PR #3 MatMulV3 证据汇总</h3>
+    <h3>算子场景实测与 RSI 迭代证据库</h3>
     <div class="drawer-badges">
-      <span class="pill good">MiniMax 实测</span>
+      <span class="pill good" id="rsiBadge">Linear RSI · 多模型实测</span>
       <span class="pill info">SparseFlashMlaVllm</span>
-      <span class="pill warn" id="rsiBadge">PR #3 MatMulV3</span>
+      <span class="pill warn">MiniMax M3-Flash</span>
     </div>
     <div class="drawer-right">
-      <span>点击展开实测表 · 点击行载入对应流水</span>
+      <span>点击展开实测库 · 点击行载入对应流水</span>
       <span class="drawer-chev">⌃</span>
     </div>
   </div>
@@ -371,12 +371,12 @@
     <div class="drawer-toolbar">
       <div class="seg" id="drawerTabSeg">
         <button data-tab="all" class="active">全部</button>
-        <button data-tab="rsi-matmul">PR #3 MatMulV3 实测</button>
+        <button data-tab="linear-rsi">Linear · 多模型 RSI</button>
+        <button data-tab="real-sparse">Sparse MLA</button>
         <button data-tab="real-minimax">MiniMax M3-Flash</button>
-        <button data-tab="real-sparse">SparseFlashMlaVllm</button>
-        <button data-tab="sample-rsi">RSI 迭代</button>
+        <button data-tab="rsi-rounds">RSI 迭代轮次</button>
       </div>
-      <input type="search" class="drawer-search" id="drawerSearch" placeholder="搜索模型 / Shape / Record ID / Kernel..." />
+      <input type="search" class="drawer-search" id="drawerSearch" placeholder="搜索模型 / 算子场景 / Shape / Kernel..." />
       <div class="drawer-kpis" id="drawerKpis"></div>
     </div>
     <div class="table-wrap">
@@ -407,10 +407,13 @@
 <div class="toast" id="toast"></div>
 
 <script src="data/npu-workbench-data.js"></script>
+<script src="data/a5-linear-data.js"></script>
+<script src="src/domain/operator-catalog.js"></script>
 <script src="src/core/arch-profiles.js"></script>
 <script src="src/core/pipeline-ir.js"></script>
 <script src="src/core/ascendc-mapper.js"></script>
 <script src="src/app/workbench-store.js"></script>
+<script src="src/app/workbench-shell.js"></script>
 <script src="src/ui/workbench-drawer.js"></script>
 <script src="src/ui/mapper-modal.js"></script>
 <script src="src/ui/pipeline-view.js"></script>

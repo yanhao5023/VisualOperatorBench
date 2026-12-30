@@ -1,6 +1,6 @@
 (function (root, factory) {
-  root.WorkbenchDrawer = factory(root.AscendCMapper);
-})(typeof globalThis !== 'undefined' ? globalThis : window, function (AscendCMapper) {
+  root.WorkbenchDrawer = factory(root.AscendCMapper, root.OperatorCatalog);
+})(typeof globalThis !== 'undefined' ? globalThis : window, function (AscendCMapper, OperatorCatalog) {
   'use strict';
 
   function create(store, onDatasetActivated) {
@@ -17,7 +17,7 @@
       let rows = store.state.onboardRows.filter(r => {
         if (activeTab !== 'all' && r.source !== activeTab) return false;
         if (!q) return true;
-        return [r.model, r.version, r.shape, r.kernel, r.sourceLabel, r.operator, r.sourceRecordId, r.localShapeId]
+        return [r.model, r.version, r.shape, r.kernel, r.sourceLabel, r.operator, r.scene, r.sourceRecordId, r.localShapeId]
           .join(' ').toLowerCase().includes(q);
       });
 
@@ -31,13 +31,13 @@
         return String(av).localeCompare(String(bv)) * dir;
       });
 
-      const pr3Count = store.state.onboardRows.filter(r => r.source === 'rsi-matmul').length;
+      const linearCount = store.state.onboardRows.filter(r => r.source === 'linear-rsi').length;
       const kpis = document.getElementById('drawerKpis');
       if (kpis) {
         kpis.innerHTML = `
           <span><b>${rows.length}</b>当前条数</span>
-          <span><b>${pr3Count}</b>PR #3 MatMulV3</span>
-          <span><b>${store.state.onboardRows.length}</b>汇总总条数</span>
+          <span><b>${linearCount}</b>Linear / MatMul RSI</span>
+          <span><b>${store.state.onboardRows.length}</b>实测库总条数</span>
         `;
       }
 
@@ -48,9 +48,10 @@
         const gainStr = r.gainPct != null
           ? `<span style="color:${r.gainPct >= 0 ? '#16a34a' : '#dc2626'};font-weight:700">${r.gainPct >= 0 ? '+' : ''}${r.gainPct.toFixed(2)}%</span>`
           : (r.achievementPct != null ? `<span style="color:${r.achievementPct >= 70 ? '#16a34a' : '#d97706'};font-weight:700">${r.achievementPct.toFixed(1)}%</span>` : '—');
+        const pillCls = r.source === 'linear-rsi' ? 'good' : (r.source === 'rsi-rounds' ? 'warn' : 'info');
         return `
           <tr>
-            <td><span class="pill ${r.source === 'rsi-matmul' ? 'warn' : (r.source === 'real-minimax' ? 'good' : 'info')}">${store.escHtml(r.sourceLabel)}</span></td>
+            <td><span class="pill ${pillCls}">${store.escHtml(r.sourceLabel)}</span></td>
             <td><b>${store.escHtml(r.model)}</b>${r.operator ? ` <small style="color:var(--wb-muted)">${store.escHtml(r.operator)}</small>` : ''}</td>
             <td>${store.escHtml(r.version)}</td>
             <td class="mono">${store.escHtml(r.shape)}</td>
@@ -62,7 +63,7 @@
             <td class="num">${r.mbuPct == null ? '—' : r.mbuPct.toFixed(1) + '%'}</td>
             <td class="num">${r.blockNum == null ? '—' : r.blockNum}</td>
             <td class="mono" style="color:var(--wb-muted);max-width:240px;overflow:hidden;text-overflow:ellipsis" title="${store.escHtml(r.kernel)}">${store.escHtml(r.kernel)}</td>
-            <td>${canInspect ? `<button class="btn-mini arch-jump-btn" data-inspect-row="${idx}">载入流水 ↗</button>` : '<span style="color:var(--wb-dim);font-size:11px">映射/轮次摘要</span>'}</td>
+            <td>${canInspect ? `<button class="btn-mini arch-jump-btn" data-inspect-row="${idx}">载入分析 ↗</button>` : '<span style="color:var(--wb-dim);font-size:11px">迭代轮次摘要</span>'}</td>
           </tr>
         `;
       }).join('');
@@ -71,33 +72,39 @@
         btn.onclick = () => {
           const r = rows[Number(btn.dataset.inspectRow)];
           if (!r) return;
-          const synth = AscendCMapper.synthesizeFromOperatorCase({
-            id: 'drawer_' + (r.localShapeId || r.model || 'row').replace(/[^a-zA-Z0-9_]/g, '_') + '_' + Math.round(r.measuredUs * 100),
-            op: r.model || r.operator || 'MatMulV3',
-            caseId: r.sourceRecordId || r.localShapeId || r.version,
-            shape: r.shape,
-            dtype: r.dtype,
-            measuredUs: r.measuredUs,
-            nativeUs: r.theoreticalUs || r.measuredUs * 1.05,
-            kernel: r.kernel,
-            blockNum: r.blockNum || 28,
-            pmu: {
-              aic_mac: r.aicMacRatio != null ? r.aicMacRatio : undefined,
-              aic_mte2: r.aicMte2Ratio != null ? r.aicMte2Ratio : undefined,
-              aic_mte1: r.aicMte1Ratio != null ? r.aicMte1Ratio : undefined,
-              aic_fixpipe: r.aicFixpRatio != null ? r.aicFixpRatio : undefined,
-              aiv_vec: r.aivVecRatio != null ? r.aivVecRatio : undefined,
-              blk: r.blockNum || 28,
-              aic_l2_r_pct: r.l2ReadHitPct || 62
-            },
-            name: `[${r.sourceLabel}] ${r.model} · ${r.shape}`,
-            shortName: `[${r.sourceLabel}] ${r.model} · ${r.localShapeId || r.version}`,
-            hardwareNote: `Ascend 950DT · ${r.sourceLabel} · ${r.sourceRecordId || r.shape}`
-          });
-          store.registerDataset(synth, true, onDatasetActivated);
+          if (r.source === 'real-sparse' && store.DATASETS.sparse_mla_125) {
+            store.state.opId = 'sparse_mla_125';
+            store.populateSelectors();
+            store.resetSpanForSelection(false);
+            if (onDatasetActivated) onDatasetActivated();
+          } else {
+            const { synth } = store.buildDatasetFromDrilldown({
+              opName: r.operator || r.model || 'Linear',
+              model: r.model,
+              scene: r.scene || r.operator,
+              phase: r.phase || '',
+              caseId: r.sourceRecordId || r.localShapeId || r.version,
+              linearCaseId: r.linearCaseId || '',
+              shape: r.shape,
+              dtype: r.dtype,
+              measuredUs: r.measuredUs,
+              nativeUs: r.theoreticalUs || 0,
+              kernel: r.kernel,
+              pmu: {
+                aic_mac: r.aicMacRatio != null ? r.aicMacRatio : undefined,
+                aic_mte2: r.aicMte2Ratio != null ? r.aicMte2Ratio : undefined,
+                aic_mte1: r.aicMte1Ratio != null ? r.aicMte1Ratio : undefined,
+                aic_fixpipe: r.aicFixpRatio != null ? r.aicFixpRatio : undefined,
+                aiv_vec: r.aivVecRatio != null ? r.aivVecRatio : undefined,
+                blk: r.blockNum || 28,
+                aic_l2_r_pct: r.l2ReadHitPct || 62
+              }
+            });
+            store.registerDataset(synth, true, onDatasetActivated);
+          }
           open = false;
           drawerEl.classList.remove('open');
-          store.toast(`已载入实测用例: ${r.model} (${r.shape})`);
+          store.toast(`已载入场景: ${r.model} · ${r.operator || ''} (${r.shape})`);
         };
       });
     }

@@ -198,6 +198,45 @@ assert.equal(all32Alerts.length, 32, 'Must produce per-core alert entries for al
 assert.equal(all32Alerts[30].isIdle, true);
 assert.ok(all32Alerts[2].alerts.length > 0 && all32Alerts[2].alerts[0].coreId === 2, 'Each core alert must explicitly bind to its own core');
 
+// 7c. Chip hardware topology & connectivity validation (Core + Pipeline views)
+const topo = ArchProfiles.validateTopology();
+assert.equal(topo.ok, true, `Chip topology validation failed: ${topo.errors.join('; ')}`);
+assert.equal(ArchProfiles.fmtSubcore('AIV1'), 'AIV0');
+assert.equal(ArchProfiles.fmtSubcore('AIV2'), 'AIV1');
+
+// 7d. OperatorCatalog multi-model Linear / MatMul RSI mapping & zero PR #3 UI leakage
+const OperatorCatalog = require(path.join(root, 'src/domain/operator-catalog.js'));
+const a5Win = {};
+new Function('window', fs.readFileSync(path.join(root, 'data/a5-linear-data.js'), 'utf-8'))(a5Win);
+const featured = OperatorCatalog.buildFeaturedLinearScenarios({
+  a5LinearData: a5Win.A5_LINEAR_DATA,
+  a5LinearLabels: a5Win.A5_LINEAR_LABELS,
+  matmulSummary: pr3
+});
+assert.ok(featured.length >= 6, 'Must generate curated multi-model Linear/MatMul RSI scenarios');
+assert.ok(featured.some(s => s.model === 'GLM-5.1'), 'Must map T0458/T0459 to GLM-5.1');
+assert.ok(featured.some(s => s.model === 'Qwen3.5-35B'), 'Must map T0562/T0579 to Qwen3.5-35B');
+assert.ok(featured.some(s => s.model === 'DSV4.1-Flash'), 'Must map D-R27/P-R50 to DSV4.1-Flash');
+assert.ok(featured.every(s => !/pr\s*#?3/i.test(s.name + ' ' + s.shortName + ' ' + s.hardwareNote)), 'Must never leak internal PR #3 label');
+const multiRoundSpec = featured.find(s => s.id === 'linear_glm51_moe_t0459_m128');
+assert.ok(multiRoundSpec && multiRoundSpec.extraVersions.length >= 2, 'Multi-round Linear RSI case must expose intermediate rounds');
+const multiRoundDs = AscendCMapper.synthesizeFromOperatorCase(multiRoundSpec);
+assert.ok(Object.keys(multiRoundDs.versions).length >= 4, 'Synthesized multi-round dataset must preserve all RSI rounds');
+const drillHit = OperatorCatalog.lookupRsiMeasurements({
+  caseId: 'T0562-M64',
+  a5LinearData: a5Win.A5_LINEAR_DATA,
+  a5LinearLabels: a5Win.A5_LINEAR_LABELS,
+  matmulSummary: pr3
+});
+assert.ok(drillHit && drillHit.meta.model === 'Qwen3.5-35B' && drillHit.meta.operator === 'Attention 输出投影', 'Drill-down lookup must resolve real model/scene & RSI timing');
+const drawerRows = OperatorCatalog.buildDrawerRows({
+  a5LinearData: a5Win.A5_LINEAR_DATA,
+  a5LinearLabels: a5Win.A5_LINEAR_LABELS,
+  matmulSummary: pr3
+});
+assert.ok(drawerRows.some(r => r.source === 'linear-rsi') && drawerRows.some(r => r.source === 'rsi-rounds'));
+assert.ok(drawerRows.every(r => !/pr\s*#?3/i.test([r.sourceLabel, r.model, r.operator, r.version].join(' '))), 'Drawer rows must not leak PR #3 label');
+
 // 8. Standalone HTML DOM ID & static asset integrity verification
 function verifyHtmlPage(htmlFile, jsFiles) {
   const html = fs.readFileSync(path.join(root, htmlFile), 'utf-8');
@@ -215,17 +254,21 @@ function verifyHtmlPage(htmlFile, jsFiles) {
   }
 }
 
-verifyHtmlPage('pipeline-workbench.html', ['src/ui/pipeline-view.js', 'src/ui/mapper-modal.js', 'src/ui/workbench-drawer.js', 'src/pages/pipeline-page.js']);
-verifyHtmlPage('core-workbench.html', ['src/ui/core-view.js', 'src/ui/mapper-modal.js', 'src/ui/workbench-drawer.js', 'src/pages/core-page.js']);
+verifyHtmlPage('pipeline-workbench.html', ['src/app/workbench-shell.js', 'src/ui/pipeline-view.js', 'src/ui/mapper-modal.js', 'src/ui/workbench-drawer.js', 'src/pages/pipeline-page.js']);
+verifyHtmlPage('core-workbench.html', ['src/app/workbench-shell.js', 'src/ui/core-view.js', 'src/ui/mapper-modal.js', 'src/ui/workbench-drawer.js', 'src/pages/core-page.js']);
+verifyHtmlPage('a5-linear.html', []);
 verifyHtmlPage('index.html', []);
 
 console.log('ALL TESTS PASSED:', {
   archUnits: arch.units.length,
   archPaths: arch.paths.length,
+  topologyOk: topo.ok,
+  featuredLinearScenarios: featured.length,
+  drawerRsiRows: drawerRows.length,
   pureIrBound: analysis.bound.label,
   windowBound: winAnalysis.bound.label,
   ascendcAnnotatedLines: mappedDs.sourceMap.annotatedCount,
-  pr3Exact: pr3.stats.exact,
-  pr3Measured: measured.length,
-  pr3Rounds: pr3.optimization_rounds.length
+  matmulExact: pr3.stats.exact,
+  matmulMeasured: measured.length,
+  matmulRounds: pr3.optimization_rounds.length
 });

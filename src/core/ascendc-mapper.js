@@ -271,22 +271,32 @@
     let dstMem = raw.dstMem || raw.dst_mem || null;
 
     if (!pathId) {
-      if (laneId === 0)      { pathId = 'path_gm_to_l1'; srcMem = 'OUT'; dstMem = 'AIC.L1'; }
-      else if (laneId === 1) { pathId = /L0B|B/.test(argsRaw) ? 'path_l1_to_l0b' : 'path_l1_to_l0a'; srcMem = 'AIC.L1'; dstMem = /L0B|B/.test(argsRaw) ? 'AIC.L0B' : 'AIC.L0A'; }
+      if (laneId === 0) {
+        const toL0B = /L0B/.test(opRaw + ' ' + argsRaw);
+        pathId = toL0B ? 'path_gm_to_l0b' : 'path_gm_to_l1';
+        srcMem = 'OUT'; dstMem = toL0B ? 'AIC.L0B' : 'AIC.L1';
+      }
+      else if (laneId === 1) {
+        if (/BT|BIAS/.test(argsRaw)) { pathId = 'path_l1_to_bt'; srcMem = 'AIC.L1'; dstMem = 'AIC.BT'; }
+        else if (/L0B|B/.test(argsRaw)) { pathId = 'path_l1_to_l0b'; srcMem = 'AIC.L1'; dstMem = 'AIC.L0B'; }
+        else { pathId = 'path_l1_to_l0a'; srcMem = 'AIC.L1'; dstMem = 'AIC.L0A'; }
+      }
       else if (laneId === 2) { pathId = 'path_l0_to_cube'; srcMem = 'AIC.L0A'; dstMem = 'AIC.L0C'; }
       else if (laneId === 3) { pathId = 'path_fixp_to_gm'; srcMem = 'AIC.L0C'; dstMem = 'OUT'; }
       else if (laneId === 4) {
-        if (/UB2|AIV2|V1/.test(argsRaw)) { pathId = 'path_fixp_to_aiv2_ub'; srcMem = 'AIC.L0C'; dstMem = 'AIV2.UB'; }
-        else if (/UB2L1|UB_TO_L1/.test(opRaw)) { pathId = 'path_aiv1_ub_to_l1'; srcMem = 'AIV1.UB'; dstMem = 'AIC.L1'; }
+        const isUb1 = /\b(UB1|UB2|AIV2|V1)\b/.test(argsRaw) && !/\b(UB0|AIV0|V0)\b/.test(argsRaw);
+        if (/UB2L1|UB_TO_L1/.test(opRaw)) { pathId = isUb1 ? 'path_aiv2_ub_to_l1' : 'path_aiv1_ub_to_l1'; srcMem = isUb1 ? 'AIV2.UB' : 'AIV1.UB'; dstMem = 'AIC.L1'; }
+        else if (/L12UB|L1_TO_UB/.test(opRaw)) { pathId = isUb1 ? 'path_l1_to_aiv2_ub' : 'path_l1_to_aiv1_ub'; srcMem = 'AIC.L1'; dstMem = isUb1 ? 'AIV2.UB' : 'AIV1.UB'; }
+        else if (isUb1) { pathId = 'path_fixp_to_aiv2_ub'; srcMem = 'AIC.L0C'; dstMem = 'AIV2.UB'; }
         else if (/L1/.test(argsRaw)) { pathId = 'path_fixp_to_l1'; srcMem = 'AIC.L0C'; dstMem = 'AIC.L1'; }
         else { pathId = 'path_fixp_to_aiv1_ub'; srcMem = 'AIC.L0C'; dstMem = 'AIV1.UB'; }
       }
       else if (laneId === 5)  { pathId = /SYNC|FLAG|BAR|SSBUF/.test(opRaw + ' ' + argsRaw) ? 'path_ssbuf_aic' : 'path_gm_scalar'; srcMem = 'AIC.SCALAR'; dstMem = /SYNC|FLAG|BAR/.test(opRaw) ? 'SSBuf' : 'AIC.SCALAR'; }
-      else if (laneId === 6)  { pathId = 'path_gm_to_aiv1_ub'; srcMem = 'OUT'; dstMem = 'AIV1.UB'; }
+      else if (laneId === 6)  { pathId = /L1/.test(argsRaw) ? 'path_l1_to_aiv1_ub' : 'path_gm_to_aiv1_ub'; srcMem = /L1/.test(argsRaw) ? 'AIC.L1' : 'OUT'; dstMem = 'AIV1.UB'; }
       else if (laneId === 7)  { pathId = /EXP|LN|LOG|SQRT|RSQRT|SFU|RECIP/.test(opRaw) ? 'path_aiv1_sfu' : 'path_aiv1_vec'; srcMem = 'AIV1.UB'; dstMem = /EXP|LN|SFU|RSQRT/.test(opRaw) ? 'AIV1.SFU' : 'AIV1.VECTOR'; }
       else if (laneId === 8)  { pathId = /L1/.test(argsRaw) ? 'path_aiv1_ub_to_l1' : 'path_aiv1_ub_to_gm'; srcMem = 'AIV1.UB'; dstMem = /L1/.test(argsRaw) ? 'AIC.L1' : 'OUT'; }
       else if (laneId === 9)  { pathId = /SYNC|FLAG|BAR|SSBUF/.test(opRaw + ' ' + argsRaw) ? 'path_ssbuf_aiv1' : 'path_aiv1_scalar_ub'; srcMem = 'AIV1.SCALAR'; dstMem = /SYNC|FLAG|BAR/.test(opRaw) ? 'SSBuf' : 'AIV1.UB'; }
-      else if (laneId === 10) { pathId = 'path_gm_to_aiv2_ub'; srcMem = 'OUT'; dstMem = 'AIV2.UB'; }
+      else if (laneId === 10) { pathId = /L1/.test(argsRaw) ? 'path_l1_to_aiv2_ub' : 'path_gm_to_aiv2_ub'; srcMem = /L1/.test(argsRaw) ? 'AIC.L1' : 'OUT'; dstMem = 'AIV2.UB'; }
       else if (laneId === 11) { pathId = /EXP|LN|LOG|SQRT|RSQRT|SFU|RECIP/.test(opRaw) ? 'path_aiv2_sfu' : 'path_aiv2_vec'; srcMem = 'AIV2.UB'; dstMem = /EXP|LN|SFU|RSQRT/.test(opRaw) ? 'AIV2.SFU' : 'AIV2.VECTOR'; }
       else if (laneId === 12) { pathId = /L1/.test(argsRaw) ? 'path_aiv2_ub_to_l1' : 'path_aiv2_ub_to_gm'; srcMem = 'AIV2.UB'; dstMem = /L1/.test(argsRaw) ? 'AIC.L1' : 'OUT'; }
       else                    { pathId = /SYNC|FLAG|BAR|SSBUF/.test(opRaw + ' ' + argsRaw) ? 'path_ssbuf_aiv2' : 'path_aiv2_scalar_ub'; srcMem = 'AIV2.SCALAR'; dstMem = /SYNC|FLAG|BAR/.test(opRaw) ? 'SSBuf' : 'AIV2.UB'; }
@@ -1133,7 +1143,7 @@
           list.push({ subcore: 'AIC', pipe: 'MTE2', opcode: 'LOAD_GM2L1', args: `L1[${k % 2}], GM_KV`, startUs: base + step * 0.04, durUs: m2, bytes: 32768 });
           list.push({ subcore: 'AIC', pipe: 'MTE1', opcode: 'LOAD_L12L0', args: `L0A, L0B, L1[${k % 2}]`, startUs: base + m2 * 0.62, durUs: m1, bytes: 16384 });
           list.push({ subcore: 'AIC', pipe: 'CUBE', opcode: 'MMAD.BF16', args: `L0C[${k % 2}], L0A, L0B`, startUs: base + m2 * 0.62 + m1 * 0.55, durUs: cu, stallCycles: optFactor > 1 ? Math.round(step * 90) : 0 });
-          list.push({ subcore: 'AIC', pipe: 'FIXP_UB', opcode: 'FIXP_L0C2UB', args: `UB1[${k % 2}], L0C[${k % 2}]`, startUs: base + m2 * 0.62 + m1 * 0.55 + cu * 0.82, durUs: fp, bytes: 16384 });
+          list.push({ subcore: 'AIC', pipe: 'FIXP_UB', opcode: 'FIXP_L0C2UB', args: `UB0[${k % 2}], L0C[${k % 2}]`, startUs: base + m2 * 0.62 + m1 * 0.55 + cu * 0.82, durUs: fp, bytes: 16384 });
           list.push({ subcore: 'AIC', pipe: 'SCALAR', opcode: 'CROSS_CORE_SET_FLAG', args: 'SSBuf -> AIV1/AIV2', startUs: base + m2 * 0.62 + m1 * 0.55 + cu * 0.82 + fp, durUs: step * 0.06 });
           ['AIV1', 'AIV2'].forEach((sc, idx) => {
             const vBase = base + m2 * 0.62 + m1 * 0.55 + cu * 0.85 + fp * 0.7 + idx * step * 0.04;
@@ -1213,9 +1223,40 @@
       meta: { id: baseDs.id, operator: opName, shape: p.shape, dtype: p.dtype, kernel }
     });
 
+    if (Array.isArray(p.extraVersions)) {
+      for (const ev of p.extraVersions) {
+        if (!ev || !ev.id) continue;
+        const extraDs = translate({
+          code: tpl.code,
+          fileName: tpl.file,
+          language: 'ascendc',
+          instructions: buildStream(Math.max(0.5, Number(ev.formalUs) || measuredUs), Number(ev.optFactor) || 1.0),
+          versionId: ev.id,
+          versionLabel: ev.label || ev.id,
+          shortLabel: ev.shortLabel || ev.id,
+          formalUs: Math.max(0.5, Number(ev.formalUs) || measuredUs),
+          activeCores: Number(pmu.blk || p.blockNum || 28),
+          resources: {
+            l1: 64, ub0: isMix || isPureVec ? 50 : 17, ub1: isMix || isPureVec ? 48 : 17,
+            reg0: 20, reg1: 20, regTotal: 32,
+            bankConflict: Number(pmu.bank_cflt || 1.5),
+            l2Hit: Number(pmu.aic_l2_r_pct || 58.0)
+          },
+          note: ev.note || `${ev.label || ev.id} · ${Number(ev.formalUs || measuredUs).toFixed(3)} μs`,
+          meta: { id: baseDs.id, operator: opName, shape: p.shape, dtype: p.dtype, kernel }
+        });
+        baseDs.versions[ev.id] = extraDs.versions[ev.id];
+      }
+    }
+
     baseDs.versions.current = candDs.versions.current;
     baseDs.defaultBase = 'baseline';
     baseDs.defaultCand = 'current';
+    baseDs.group = p.group || '';
+    baseDs.model = p.model || '';
+    baseDs.scene = p.scene || '';
+    baseDs.phase = p.phase || '';
+    baseDs.linearCaseId = p.linearCaseId || '';
     baseDs.caseContext = p;
     return baseDs;
   }
